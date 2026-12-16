@@ -119,7 +119,7 @@ var TIME_OF_DAY = {
      haze          starts further out: the far side of the harbour is 300 m
                    away and is the middle of the picture. */
 var TIME_OF_DAY_AT = {
-  'monaco-gp-v1': {
+  'monaco-gp-v2': {
     dusk: {
       elevation: 7.5, azimuth: 322,
       rayleigh: 3.2,

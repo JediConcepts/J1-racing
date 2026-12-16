@@ -2620,7 +2620,7 @@ Game.prototype.tick = function (dt) {
    (resetRace), a change of tier while it runs ends it (tickDemo), and the
    bench never runs it (bench). */
 var TITLE_OPENING = {
-  'monaco-gp-v1': {
+  'monaco-gp-v2': {
     car: 0, azimuth: 322, back: 15, side: 9, up: 3.6, turn: 14, tilt: 0, fov: 52, hold: 4.6,
     tall: { back: 20, turn: 11, tilt: -3, fov: 68 }
   }
@@ -4319,7 +4319,7 @@ Game.prototype.placePhotoCamera = function (name) {
    here too. tools/stills.js looks for the words "is not available at". */
 Game.prototype.photoCamMissing = function (name) {
   var t = this.track;
-  if (name === 'stands' && !t.def.standRing && t.id === 'monaco-gp-v1') {
+  if (name === 'stands' && !t.def.standRing && t.id === 'monaco-gp-v2') {
     return 'camera stands is not available at ' + t.id + ': the circuit has no main grandstand';
   }
   return '';

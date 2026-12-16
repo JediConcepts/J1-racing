@@ -387,7 +387,7 @@ Cloud.prototype.setDisplayName = function (name) {
    derived server-side from the authenticated user, never sent from here. */
 Cloud.prototype.submitScore = function (r) {
   var self = this;
-  var track = r.trackId || (r.trackVersion ? r.trackVersion.replace(/-v\d+$/, '') : 'monaco-gp-v1');
+  var track = r.trackId || (r.trackVersion ? r.trackVersion.replace(/-v\d+$/, '') : 'monaco-gp-v2');
   var driver = (this.profile && this.profile.display_name) || (this.user && this.user.email) || 'Player 1';
   var lapTime = Math.round(r.bestLapMs || r.raceMs || 75000);
 
@@ -427,7 +427,7 @@ Cloud.prototype.submitScore = function (r) {
 /* Reads the public projection, which exposes a display name and times and
    nothing else — no user id, no email, no surname. */
 Cloud.prototype.leaderboard = function (trackVersion, limit) {
-  trackVersion = trackVersion || 'monaco-gp-v1';
+  trackVersion = trackVersion || 'monaco-gp-v2';
   if (!this.enabled || !this.client) {
     return fetch('/api/leaderboard?track=' + encodeURIComponent(trackVersion))
       .then(function (res) { return res.json(); })

@@ -619,7 +619,7 @@ function tamper(o) {
     const savedEarly = firstWrites.filter((w) => w.key === SETTINGS_KEY).map((w) => JSON.parse(w.value))
       .some((v) => v.quality === 'ultra' && v.defaults === 3 && v.tierChosen === false && v.userConfigured === false &&
         v.trackId === 'random' && v.timeOfDay === 'random' && v.weather === 'random' && v.steerSens === 1);
-    check(firstTrack === 'monaco-gp-v1' && first.quality === 'ultra' && first.saved === 'random' && first.hour === 'dusk' &&
+    check(firstTrack === 'monaco-gp-v2' && first.quality === 'ultra' && first.saved === 'random' && first.hour === 'dusk' &&
       first.weather === 'clear' && first.sky === 'physical' &&
       first.drew === 'dusk' && first.sunUp === 7.5 && first.shadowsUp === 7.5 && first.shadows === 'cascades' &&
       firstTier.on === 'ultra' && firstTier.label === 'ULTRA' && !firstTier.notice && notBlank(firstLook) &&
@@ -637,7 +637,7 @@ function tamper(o) {
        for a load that got as far as saving the default tier. */
     await bootFresh({ trial: 'ultra' });
     const died = await tierState(), diedSaved = await storedSettings();
-    await bootWithSettings({ quality: 'ultra', tierChosen: false, trackId: 'monaco-gp-v1', timeOfDay: 'dusk' }, 1, { trial: 'ultra' });
+    await bootWithSettings({ quality: 'ultra', tierChosen: false, trackId: 'monaco-gp-v2', timeOfDay: 'dusk' }, 1, { trial: 'ultra' });
     const died2 = await tierState(), died2Saved = await storedSettings();
     check(died.quality === 'modern' && died.on === 'modern' && died.shadows === 'single' && died.trial === null && !died.notice &&
       diedSaved && diedSaved.quality === 'modern' && diedSaved.tierChosen === false && diedSaved.defaults === 3 &&
@@ -1241,7 +1241,7 @@ function tamper(o) {
       quietly.over === 'modern' && quietly.settings === 'modern' && quietly.shadows === 'single' && quietly.label === 'MODERN' &&
       quietly.notice === '' && !/SLOW|OFF|FAIL|LOST/.test(quietly.message) && quietly.trial === null &&
       quietSaved.quality === 'modern' && quietSaved.tierChosen === false && quietSaved.userConfigured === false && quietSaved.defaults === 3 &&
-      stayed.quality === 'modern' && stayed.on === 'modern' && !stayed.notice && stayedTrack !== 'monaco-gp-v1' &&
+      stayed.quality === 'modern' && stayed.on === 'modern' && !stayed.notice && stayedTrack !== 'monaco-gp-v2' &&
       consoleErrors.length === 0 && uncaught.length === 0,
       'slow frames on the title screen step a default Ultra down to Modern without a word, saved, and the next load stays there',
       JSON.stringify(quietly) + ', storage ' + JSON.stringify(quietSaved) + '; the load after ' + JSON.stringify(stayed) + ' at ' + stayedTrack +
@@ -1420,7 +1420,7 @@ function tamper(o) {
       return f;
     };
     const LAYOUT_SIZES = [[568, 320, true], [667, 375, true], [844, 390, true], [932, 430, true], [1280, 720, false]];
-    const layoutCircuits = ['monaco-gp-v1', 'las-vegas-v1', 'indianapolis-v1', 'brands-hatch-v1', 'silverstone-v1'];
+    const layoutCircuits = ['monaco-gp-v2', 'las-vegas-v1', 'indianapolis-v1', 'brands-hatch-v1', 'silverstone-v1'];
     const layoutSeen = [], layoutBad = [];
     let hiddenBeforeEnd = true, padsOnPhones = true;
     for (const [width, height, touch] of LAYOUT_SIZES) {

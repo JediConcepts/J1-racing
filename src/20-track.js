@@ -188,39 +188,245 @@ var BRANDS_CORNERS = [
   ['SHEENE CURVE', 34], ['STIRLINGS', 37], ['CLEARWAYS', 40], ['CLARK CURVE', 43]
 ];
 
-/* Circuit de Monaco - 3.337km street circuit around Monte Carlo harbour */
+/* CIRCUIT DE MONACO, traced from the real one. 3,337 m, clockwise.
+   The outline is OpenStreetMap's (relation 148194; Circuit outline (c)
+   OpenStreetMap contributors, ODbL 1.0), joined, smoothed a little and
+   thinned by tools/monaco-osm/make-control.js, which writes this array and
+   the corner list below: run it again rather than editing them by hand.
+   Rows are [x, z, height]: x east, z south, metres, from the start line.
+   The heights are set by hand from the known profile (the map has none):
+   the climb from Sainte Devote to Casino, about 42 m, then down to the sea.
+   Bends under 15 m on the map (the hairpin, about 10 m, and the chicane)
+   are opened about their own centres to about 14 m, so the car can turn
+   them (make-control.js says why). The old,
+   hand drawn layout was monaco-gp-v1. */
 var MONACO_CONTROL = [
-  [  350,   600,   0], /* Pit Straight / Start Finish */
-  [  120,   600,   0],
-  [ -100,   590,   0], /* Turn 1: SAINTE DEVOTE */
-  [ -220,   520,  12], /* Beau Rivage Uphill Climb */
-  [ -340,   410,  24],
-  [ -420,   280,  32], /* Turn 3: MASSENET */
-  [ -450,   120,  35], /* Turn 4: CASINO SQUARE */
-  [ -380,    10,  25],
-  [ -280,   -60,  15], /* Turn 5: MIRABEAU HAUTE */
-  [ -180,  -120,   8], /* Turn 6: FAIRMONT HAIRPIN */
-  [ -240,  -180,   4],
-  [ -210,  -260,   2], /* Turn 7: MIRABEAU BAS */
-  [ -120,  -320,   0], /* Turn 8: PORTIER */
-  [    0,  -350,   0], /* Turn 9: TUNNEL ENTRY */
-  [  200,  -320,   0], /* THE TUNNEL */
-  [  400,  -240,   0],
-  [  520,  -120,   0], /* Turns 10-11: NOUVELLE CHICANE */
-  [  460,    20,   0],
-  [  380,   120,   0], /* Turn 12: TABAC */
-  [  280,   240,   0], /* Turns 13-16: SWIMMING POOL */
-  [  200,   340,   0],
-  [  240,   440,   0],
-  [  310,   490,   0], /* Turn 18: LA RASCASSE */
-  [  380,   540,   0]  /* Turn 19: ANTHONY NOGHES */
+  [0.1, 0.0, 0.0],
+  [-3.2, -40.0, 0.0],
+  [-4.0, -80.2, 0.0],
+  [0.1, -120.1, 0.0],
+  [10.4, -158.8, 0.0],
+  [12.5, -166.6, 0.0],
+  [15.7, -186.4, 0.0],
+  [17.4, -194.3, 0.0],
+  [21.1, -201.4, 0.0],
+  [27.6, -205.8, 0.2],
+  [35.4, -207.6, 0.5],
+  [75.2, -213.0, 2.0],
+  [114.9, -219.4, 4.0],
+  [153.7, -229.5, 9.0],
+  [192.2, -241.0, 14.8],
+  [231.1, -250.9, 19.0],
+  [271.0, -255.6, 20.2],
+  [278.9, -256.9, 20.5],
+  [286.6, -259.1, 20.9],
+  [323.1, -275.9, 25.1],
+  [359.7, -292.2, 30.9],
+  [398.3, -303.3, 35.9],
+  [405.9, -305.8, 36.6],
+  [413.8, -307.4, 37.2],
+  [421.8, -306.5, 37.6],
+  [429.8, -306.4, 37.9],
+  [437.7, -307.6, 38.0],
+  [445.6, -309.2, 38.0],
+  [453.3, -311.6, 38.1],
+  [460.7, -314.6, 38.3],
+  [467.8, -318.4, 38.5],
+  [474.5, -322.8, 38.7],
+  [480.8, -327.7, 39.0],
+  [486.8, -333.1, 39.3],
+  [492.3, -338.9, 39.7],
+  [497.3, -345.2, 40.0],
+  [501.5, -352.0, 40.4],
+  [504.6, -359.5, 40.7],
+  [506.1, -367.3, 41.1],
+  [506.3, -375.4, 41.3],
+  [505.6, -383.4, 41.6],
+  [504.2, -391.3, 41.8],
+  [502.2, -399.0, 41.9],
+  [497.1, -412.1, 42.0],
+  [493.6, -419.3, 42.0],
+  [488.9, -425.9, 41.9],
+  [466.6, -446.1, 41.3],
+  [461.2, -452.0, 41.1],
+  [456.8, -458.7, 40.9],
+  [454.1, -466.3, 40.7],
+  [453.7, -474.3, 40.5],
+  [455.4, -482.1, 40.3],
+  [458.4, -489.5, 40.2],
+  [462.3, -496.5, 40.1],
+  [485.7, -529.1, 39.4],
+  [509.3, -561.6, 36.2],
+  [533.5, -593.7, 33.3],
+  [557.5, -625.9, 32.1],
+  [563.5, -633.9, 31.3],
+  [568.8, -640.0, 30.5],
+  [575.7, -643.9, 29.6],
+  [583.6, -643.8, 28.7],
+  [590.8, -640.4, 27.8],
+  [596.5, -634.7, 26.9],
+  [600.1, -627.6, 26.0],
+  [601.7, -619.7, 25.3],
+  [602.3, -611.7, 24.7],
+  [603.7, -603.8, 24.3],
+  [606.5, -596.3, 24.0],
+  [614.9, -582.6, 23.9],
+  [618.6, -575.5, 23.6],
+  [621.2, -567.9, 23.1],
+  [623.1, -560.1, 22.5],
+  [625.9, -552.6, 21.8],
+  [630.9, -546.4, 21.0],
+  [638.2, -543.5, 20.2],
+  [646.0, -545.1, 19.3],
+  [651.8, -550.5, 18.5],
+  [653.9, -558.2, 17.6],
+  [651.6, -565.8, 16.9],
+  [646.2, -571.6, 16.2],
+  [639.8, -576.5, 15.7],
+  [633.9, -581.9, 15.3],
+  [622.8, -596.2, 15.0],
+  [618.6, -603.0, 14.7],
+  [616.7, -610.8, 14.0],
+  [618.7, -618.4, 13.1],
+  [624.4, -624.0, 12.0],
+  [631.6, -627.4, 10.8],
+  [645.1, -631.5, 8.6],
+  [652.6, -634.3, 7.6],
+  [665.3, -640.4, 6.3],
+  [672.8, -643.3, 6.0],
+  [680.6, -645.0, 5.9],
+  [688.6, -644.6, 5.5],
+  [695.5, -640.7, 4.9],
+  [699.0, -633.6, 4.1],
+  [699.5, -625.6, 3.2],
+  [695.4, -585.6, 2.0],
+  [693.0, -545.6, 1.9],
+  [686.5, -506.0, 1.8],
+  [675.0, -467.5, 1.6],
+  [658.7, -430.8, 1.4],
+  [637.9, -396.5, 1.1],
+  [612.8, -365.2, 0.9],
+  [584.0, -337.2, 0.6],
+  [551.9, -313.2, 0.4],
+  [517.0, -293.4, 0.2],
+  [481.2, -275.1, 0.1],
+  [463.2, -266.2, 0.0],
+  [425.2, -253.3, 0.0],
+  [386.1, -244.5, 0.0],
+  [374.2, -242.5, 0.0],
+  [366.2, -241.9, 0.0],
+  [358.3, -243.3, 0.0],
+  [350.8, -246.1, 0.0],
+  [343.5, -249.5, 0.0],
+  [336.6, -253.5, 0.0],
+  [329.3, -256.9, 0.0],
+  [321.4, -258.2, 0.0],
+  [313.7, -256.1, 0.0],
+  [307.5, -251.1, 0.0],
+  [304.3, -243.9, 0.0],
+  [305.7, -236.1, 0.0],
+  [310.4, -229.6, 0.0],
+  [316.9, -224.9, 0.0],
+  [325.7, -220.2, 0.0],
+  [332.4, -215.8, 0.0],
+  [337.4, -209.6, 0.0],
+  [340.0, -202.0, 0.0],
+  [340.4, -194.0, 0.0],
+  [337.6, -186.6, 0.0],
+  [331.5, -181.4, 0.0],
+  [324.0, -178.6, 0.0],
+  [316.3, -176.5, 0.0],
+  [308.4, -174.9, 0.0],
+  [300.6, -176.1, 0.0],
+  [294.8, -181.5, 0.0],
+  [290.8, -188.5, 0.0],
+  [289.9, -196.3, 0.0],
+  [293.2, -203.6, 0.0],
+  [297.4, -210.4, 0.0],
+  [299.8, -218.0, 0.0],
+  [298.0, -225.8, 0.0],
+  [292.4, -231.3, 0.0],
+  [284.7, -233.5, 0.0],
+  [276.8, -232.6, 0.0],
+  [269.4, -229.5, 0.0],
+  [262.7, -225.0, 0.0],
+  [253.2, -217.7, 0.0],
+  [246.4, -213.3, 0.0],
+  [239.0, -210.3, 0.0],
+  [199.3, -204.5, 0.0],
+  [159.5, -198.9, 0.0],
+  [119.9, -192.8, 0.0],
+  [86.0, -188.4, 0.0],
+  [78.2, -186.6, 0.0],
+  [71.3, -182.6, 0.0],
+  [66.2, -176.3, 0.0],
+  [49.2, -140.1, 0.0],
+  [39.9, -101.1, 0.0],
+  [39.0, -67.0, 0.0],
+  [39.8, -59.0, 0.0],
+  [41.6, -51.2, 0.0],
+  [44.5, -43.7, 0.0],
+  [49.1, -37.2, 0.0],
+  [61.4, -26.8, 0.0],
+  [67.2, -21.2, 0.0],
+  [71.2, -14.3, 0.0],
+  [73.1, -6.5, 0.0],
+  [79.9, 33.0, 0.0],
+  [87.2, 72.5, 0.0],
+  [90.2, 86.2, 0.0],
+  [91.4, 94.2, 0.0],
+  [90.0, 102.0, 0.0],
+  [85.1, 108.2, 0.0],
+  [78.7, 113.1, 0.0],
+  [73.9, 119.5, 0.0],
+  [73.2, 127.4, 0.0],
+  [74.8, 135.3, 0.0],
+  [88.8, 172.9, 0.0],
+  [109.1, 207.4, 0.0],
+  [115.6, 215.0, 0.0],
+  [121.2, 220.7, 0.0],
+  [127.3, 226.0, 0.0],
+  [133.8, 230.7, 0.0],
+  [140.8, 234.7, 0.0],
+  [155.5, 241.0, 0.0],
+  [162.7, 244.6, 0.0],
+  [168.6, 250.0, 0.0],
+  [171.7, 257.3, 0.0],
+  [170.8, 265.2, 0.0],
+  [165.7, 271.3, 0.0],
+  [158.4, 274.6, 0.0],
+  [121.0, 281.9, 0.0],
+  [113.0, 282.5, 0.0],
+  [105.0, 282.1, 0.0],
+  [97.3, 279.9, 0.0],
+  [91.3, 274.7, 0.0],
+  [88.3, 267.3, 0.0],
+  [86.7, 259.4, 0.0],
+  [84.2, 251.8, 0.0],
+  [80.6, 244.6, 0.0],
+  [57.8, 211.6, 0.0],
+  [44.0, 187.2, 0.0],
+  [41.0, 179.7, 0.0],
+  [29.7, 141.2, 0.0],
+  [18.5, 102.6, 0.0],
+  [9.2, 63.6, 0.0],
+  [2.9, 23.9, 0.0]
 ];
 
 var MONACO_CORNERS = [
-  ['SAINTE DEVOTE', 2], ['BEAU RIVAGE', 3], ['MASSENET', 5], ['CASINO SQUARE', 6],
-  ['MIRABEAU', 8], ['FAIRMONT HAIRPIN', 9], ['PORTIER', 12], ['THE TUNNEL', 14],
-  ['NOUVELLE CHICANE', 16], ['TABAC', 18], ['SWIMMING POOL', 19], ['LA RASCASSE', 22],
-  ['ANTHONY NOGHES', 23]
+  ['SAINTE DEVOTE', 8],
+  ['BEAU RIVAGE', 17],
+  ['MASSENET', 23],
+  ['CASINO SQUARE', 44],
+  ['MIRABEAU', 60],
+  ['FAIRMONT HAIRPIN', 76],
+  ['PORTIER', 95],
+  ['THE TUNNEL', 102],
+  ['NOUVELLE CHICANE', 131],
+  ['TABAC', 157],
+  ['SWIMMING POOL', 166],
+  ['LA RASCASSE', 191],
+  ['ANTHONY NOGHES', 198]
 ];
 
 /* LAS VEGAS. A stylised version of the street circuit round the Strip:
@@ -297,13 +503,27 @@ var LAS_VEGAS_CORNERS = [
 
 var TRACKS = [
   {
-    id: 'monaco-gp-v1',
+    id: 'monaco-gp-v2',
     geom: 'monaco',   /* key into TRACK_BAKED in 12-trackdata.js */
     name: 'MONACO GRAND PRIX',
     blurb: 'MONTE CARLO STREETS',
     laps: 3,
     halfW: 5.5,          /* Tight street track */
     runoff: 4.5,         /* Armco barriers right against the track */
+    /* No times posted until supabase/migrations/0018_seed_monaco_v2_track.sql
+       has been run and read back (see Las Vegas below for the pattern). */
+    board: false,
+    /* metres from the first control point, from OpenStreetMap's tunnel tag
+       (make-control.js prints them) */
+    tunnel: [1422, 1887],
+    /* The real corners go down to 10 m. Judged over the default 100 m of
+       road they read as gentle, and a target speed never under 20 m/s takes
+       the hairpin at twice what the car can turn at: so curvature is smoothed
+       over less road here, and the slowest target is lower. Other circuits
+       keep the defaults, and their lap times do not move. */
+    curvSmooth: [3, 2],
+    vMin: 8,
+    startAtFirstPoint: true,   /* the real start line, from OpenStreetMap */
     music: 'monaco',
     control: MONACO_CONTROL,
     corners: MONACO_CORNERS
@@ -474,7 +694,8 @@ function Track(def) {
     var ang = datan2(cross, dot);
     curvRaw[i] = ang / this.ds;
   }
-  this.curv = smoothLoop(curvRaw, 7, 2);
+  var cs = def.curvSmooth || [7, 2];
+  this.curv = smoothLoop(curvRaw, cs[0], cs[1]);
 
   /* Banking follows curvature, capped. A road circuit gets a token 2.6 degrees
      of camber; a speedway needs its real figure, and because an oval's turns
@@ -513,6 +734,10 @@ function Track(def) {
      still on the straight rather than stacked up in the last corner. */
   var main = this.straights[0];
   this.startIndex = (main.start + Math.round(main.count * 0.62)) % this.n;
+  /* A circuit traced from a map knows where its line really is: sample 0,
+     the first control point. Monaco's longest straight is the run down from
+     Casino, which is no place for a grid. */
+  if (def.startAtFirstPoint) this.startIndex = 0;
   this.startS = this.cum[this.startIndex];
 
   /* DRS on the two longest straights, trimmed clear of the corners */
@@ -578,6 +803,7 @@ function latCapacity(v) {
 Track.prototype.buildSpeedProfile = function () {
   var n = this.n, i, pass;
   var A_BRK = 24.0, A_ACC = 14.0, VMAX = 92;
+  var vMin = (this.def && this.def.vMin) || 20;
   var v = new Float32Array(n);
   for (i = 0; i < n; i++) {
     var k = Math.abs(this.curv[i]) + 1e-6;
@@ -585,7 +811,7 @@ Track.prototype.buildSpeedProfile = function () {
     var lim = Math.sqrt(GRIP_MAX / k);
     var denom = k - GRIP_DF;
     if (denom > 1e-4) lim = Math.min(lim, Math.sqrt(GRIP_BASE / denom));
-    v[i] = clamp(lim * GRIP_SAFETY, 20, VMAX);
+    v[i] = clamp(lim * GRIP_SAFETY, vMin, VMAX);
   }
   for (pass = 0; pass < 3; pass++) {
     for (i = n - 1; i >= 0; i--) {
@@ -831,7 +1057,7 @@ function buildTrackMeshes(track, scene) {
     pushStrip(runoff, track, i, i2, -WALL_HALF, -HALF_W, -0.05, v0, v1, COL.runoff);
 
     /* grass or city street pavement skirt */
-    if (track.id === 'monaco-gp-v1' || track.def.city) {
+    if (track.id === 'monaco-gp-v2' || track.def.city) {
       var cityPavement = (i % 2 === 0) ? srgb(0xc4ab97) : srgb(0xb39c89);
       pushStrip(grass, track, i, i2, WALL_HALF, WALL_HALF + VERGE, -0.55, v0 * 0.35, v1 * 0.35, cityPavement);
       pushStrip(grass, track, i, i2, -(WALL_HALF + VERGE), -WALL_HALF, -0.55, v0 * 0.35, v1 * 0.35, cityPavement);
@@ -861,7 +1087,7 @@ function buildTrackMeshes(track, scene) {
   
   /* Monaco and any circuit marked as a city are paved to the walls; in rain
      that paving goes wet with the road (see 34-weather.js). */
-  var cityGround = track.id === 'monaco-gp-v1' || !!track.def.city;
+  var cityGround = track.id === 'monaco-gp-v2' || !!track.def.city;
   var grassTexCanvas = cityGround ? makeCityGroundTex() : makeGrassTex();
   var grassMesh = new THREE.Mesh(grass.geometry(), new THREE.MeshStandardMaterial({
     map: texFromCanvas(grassTexCanvas, 6, 1), vertexColors: true, roughness: 1.0, metalness: 0.0 }));
@@ -1069,7 +1295,7 @@ function buildStartGantry(track, scene) {
     beam.position.set(mid.x, mid.y + 8.0, mid.z);
     beam.rotation.y = yaw;
     g.add(beam);
-    var gpName = track.id === 'monaco-gp-v1' ? 'MONACO GP' : 'PAPAYA GP';
+    var gpName = track.id === 'monaco-gp-v2' ? 'MONACO GP' : 'PAPAYA GP';
     var bannerTex = texFromCanvas(makeCheckeredBannerTex(gpName, '#ff8000', '#1b1c22', '#ffffff'), 1, 1, true);
     var banner = new THREE.Mesh(new THREE.PlaneGeometry((WALL_HALF + 1.5) * 2, 2.6),
       new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide, fog: false }));
@@ -1133,7 +1359,7 @@ function buildScenery(track, scene) {
      start line, and leaving both in would bury five stands inside it. */
   var ringed = !!track.def.standRing;
   if (ringed) buildStandRing(scene, track, crowdMat);
-  for (var s = 0; !ringed && track.id !== 'monaco-gp-v1' && s < 5; s++) {
+  for (var s = 0; !ringed && track.id !== 'monaco-gp-v2' && s < 5; s++) {
     var idx = (track.startIndex - 12 + s * 9 + n) % n;
     var side = s % 2 === 0 ? 1 : -1;
     var p = track.p[idx], l = track.lat[idx], f = track.fwd[idx];
@@ -1200,7 +1426,7 @@ function buildScenery(track, scene) {
     var si = (corner.index - 24 + n) % n;
     var sp = track.p[si], sl = track.lat[si], sf = track.fwd[si];
     var sideS = track.curv[corner.index] > 0 ? -1 : 1;   /* outside of the bend */
-    if (track.id === 'monaco-gp-v1' && si > 460 && si < 580) continue; /* skip signs in tunnel */
+    if (track.def.tunnel && si > track.def.tunnel[0] / track.ds - 10 && si < track.def.tunnel[1] / track.ds + 5) continue; /* skip signs in tunnel */
     
     var signTex = texFromCanvas(makeSignTex(corner.name, '#1b1c22', '#ff8000', '#ff8000'), 1, 1, true);
     var signMat = new THREE.MeshBasicMaterial({
@@ -1239,7 +1465,7 @@ function buildScenery(track, scene) {
     for (i = 0; i < n; i += 2) {
       for (var side2 = -1; side2 <= 1; side2 += 2) {
         if (rnd() > 0.55) continue;
-        if (track.id === 'monaco-gp-v1' && i > 540 && i < 880 && side2 === 1) continue; /* harbour */
+        if (track.id === 'monaco-gp-v2' && i > 540 && i < 880 && side2 === 1) continue; /* harbour */
         if (track.def.standRing && side2 > 0) continue;
         var d = WALL_HALF + (track.def.standRing ? 56 : 20) + rnd() * 90;
         var tp = track.p[i], tl = track.lat[i];
@@ -1266,7 +1492,7 @@ function buildScenery(track, scene) {
 
   /* Monaco GP Real 3D Tunnel Canopy, Fairmont Hotel & Urban Street Environment */
   var town = null;
-  if (track.id === 'monaco-gp-v1') {
+  if (track.id === 'monaco-gp-v2') {
     town = buildMonacoTunnelAndUrbanScenery(track, scene);
   } else if (track.id === 'las-vegas-v1') {
     town = buildLasVegasScenery(track, scene);
@@ -1304,7 +1530,7 @@ function buildScenery(track, scene) {
      edge; and the mean height the trees stand at. Monaco gives no
      groundTop: its plane has to stay below the sea. */
   var groundTop = null;
-  if (track.id !== 'monaco-gp-v1') {
+  if (track.id !== 'monaco-gp-v2') {
     groundTop = Infinity;
     for (i = 0; i < n; i++) {
       groundTop = Math.min(groundTop,
@@ -1388,8 +1614,10 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
   var lightConcrete = srgb(0x555860);
   var goldLight = new THREE.Color(0xffd700);
 
-  var tunnelStart = 470;
-  var tunnelEnd = 575;
+  /* from the circuit's own definition (metres along the lap, from the map's
+     tunnel tag), so the roof stays over the road the map says is covered */
+  var tunnelStart = Math.round(track.def.tunnel[0] / track.ds);
+  var tunnelEnd = Math.round(track.def.tunnel[1] / track.ds);
 
   /* 3D Tunnel Canopy & Inside Ceiling Lights */
   for (var i = tunnelStart; i < tunnelEnd; i++) {
@@ -1842,7 +2070,7 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
     for (var bSide = -1; bSide <= 1; bSide += 2) {
       if (bi > 540 && bi < 880 && bSide === 1) continue; /* Keep harbour side clear for superyachts */
 
-      var bDist = track.id === 'monaco-gp-v1' ? WALL_HALF + 15 + (bi % 4) * 5 : WALL_HALF + 30 + (bi % 3) * 6;
+      var bDist = track.id === 'monaco-gp-v2' ? WALL_HALF + 15 + (bi % 4) * 5 : WALL_HALF + 30 + (bi % 3) * 6;
       var bx = bp.x + bl.x * bSide * bDist;
       var bz = bp.z + bl.z * bSide * bDist;
 

@@ -129,6 +129,17 @@ only, and the invariants check each build for exactly the notices it should have
 
 ---
 
+## OpenStreetMap (the Monaco circuit outline)
+
+The shape of the Monaco circuit (MONACO_CONTROL in src/20-track.js, and the
+samples baked from it in src/12-trackdata.js) is derived from OpenStreetMap
+relation 148194, "Circuit de Monaco", downloaded on 16 December 2026. The
+download is kept at tools/monaco-osm/osm-148194.json with the script that
+turns it into control points.
+
+Circuit outline © OpenStreetMap contributors. The data is available under
+the Open Database License 1.0: https://www.openstreetmap.org/copyright
+
 ## What is not covered by this project's licence
 
 `LICENSE` is a copyright licence over the code in this repository. It grants no

@@ -42,7 +42,7 @@ const CHAIN = ['src/05-fpmath.js', 'src/10-core.js', 'src/12-trackdata.js', 'src
 
 const GOLDEN = path.join(__dirname, 'golden', 'sim-2.json');
 /* Same order as TRACKS in src/20-track.js: Monaco first, Las Vegas second, then the older three. */
-const RACES = ['monaco-gp-v1', 'las-vegas-v1', 'silverstone-v1', 'indianapolis-v1', 'brands-hatch-v1'];
+const RACES = ['monaco-gp-v2', 'las-vegas-v1', 'silverstone-v1', 'indianapolis-v1', 'brands-hatch-v1'];
 const TICK_CAP = 72000;
 
 global.window = global;

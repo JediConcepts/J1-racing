@@ -32,7 +32,7 @@ const path = require('path');
 const REPO = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(REPO, p), 'utf8');
 
-const CIRCUITS = ['monaco-gp-v1', 'las-vegas-v1', 'silverstone-v1', 'indianapolis-v1', 'brands-hatch-v1'];
+const CIRCUITS = ['monaco-gp-v2', 'las-vegas-v1', 'silverstone-v1', 'indianapolis-v1', 'brands-hatch-v1'];
 const NAMES = ['TIERS', 'TIER_ORDER', 'TIER_SAFE', 'TIER_TRIAL_FRAMES', 'TIER_TRIAL_MS', 'TIER_TRIAL_KEY', 'TIER_GRACE_MS', 'PACE',
   'SETTINGS_KEY', 'SETTINGS_KEY_OLD', 'SETTINGS_DEFAULTS', 'RANDOM', 'FIRST_VISIT', 'drawLoad', 'drawRace', 'drawHour', 'drawWeather', 'drawCircuit', 'settingsLoad', 'settingsWrite', 'tierFresh', 'tierFrame', 'tierPace', 'tierOut', 'tierBack',
   'tierDeviceLost', 'tierPick', 'tierTaps', 'tierTap', 'tierHint', 'tierKeyParse'];
@@ -645,14 +645,14 @@ check(r.steerSens === 4 && r.timeOfDay === 'golden' && r.weather === 'rain' && r
   'saved under 2 with anything else (4, golden, rain, Silverstone): every one was picked, and kept', JSON.stringify(r));
 
 st = new Store({ [V2]: JSON.stringify(TWO) });
-new Page(st).setting('steerSens', 6).setting('timeOfDay', 'dusk').setting('trackId', 'monaco-gp-v1');
+new Page(st).setting('steerSens', 6).setting('timeOfDay', 'dusk').setting('trackId', 'monaco-gp-v2');
 p = new Page(st);
-check(p.g.settings.steerSens === 6 && p.g.settings.timeOfDay === 'dusk' && p.g.settings.trackId === 'monaco-gp-v1',
+check(p.g.settings.steerSens === 6 && p.g.settings.timeOfDay === 'dusk' && p.g.settings.trackId === 'monaco-gp-v2',
   'the move is made once: 6, dusk and Monaco picked again after it are kept', JSON.stringify(st.saved()));
 
 st = new Store({ [V2]: JSON.stringify({ defaults: 3, steerSens: 6, timeOfDay: 'dusk', weather: 'clear', trackId: 'monaco-gp-v1' }) });
 p = new Page(st);
-check(p.g.settings.steerSens === 6 && p.g.settings.timeOfDay === 'dusk' && p.g.settings.weather === 'clear' && p.g.settings.trackId === 'monaco-gp-v1',
+check(p.g.settings.steerSens === 6 && p.g.settings.timeOfDay === 'dusk' && p.g.settings.weather === 'clear' && p.g.settings.trackId === 'monaco-gp-v2',
   'saved under 3, the same values are choices and kept', JSON.stringify(p.g.settings));
 
 st = new Store({ [V1]: JSON.stringify({ quality: 'modern', trackId: 'silverstone-v1', timeOfDay: 'midday', steerSens: 6, steerTilt: true, autoThrottle: false }) });
@@ -682,7 +682,7 @@ const RAND = { trackId: 'random', timeOfDay: 'random', weather: 'random' };
 
 w = rolls([0.9, 0.9, 0.9]);
 r = T.drawLoad(RAND, { firstVisit: true, ids: IDS }, w);
-check(r.trackId === 'monaco-gp-v1' && r.timeOfDay === 'dusk' && r.weather === 'clear' && w.used === 0,
+check(r.trackId === 'monaco-gp-v2' && r.timeOfDay === 'dusk' && r.weather === 'clear' && w.used === 0,
   'the very first visit is Monaco at dusk, clear, and nothing is rolled (FIRST_VISIT)', JSON.stringify(r));
 r = T.drawLoad(RAND, { firstVisit: false, ids: IDS }, rolls([0.3, 0.3, 0.8]));
 check(r.trackId === 'las-vegas-v1' && r.timeOfDay === 'midday' && r.weather === 'rain',
@@ -691,7 +691,7 @@ w = rolls([0.5]);
 r = T.drawLoad({ trackId: 'silverstone-v1', timeOfDay: 'golden', weather: 'cloudy' }, { firstVisit: false, ids: IDS }, w);
 check(r.trackId === 'silverstone-v1' && r.timeOfDay === 'golden' && r.weather === 'cloudy' && w.used === 0,
   'what is chosen is used, and nothing is rolled for it (the tools\' pages draw nothing)', JSON.stringify(r) + ', rolls ' + w.used);
-r = T.drawLoad(RAND, { firstVisit: false, ids: IDS, next: 'indianapolis-v1', last: 'monaco-gp-v1' }, rolls([0.0]));
+r = T.drawLoad(RAND, { firstVisit: false, ids: IDS, next: 'indianapolis-v1', last: 'monaco-gp-v2' }, rolls([0.0]));
 check(r.trackId === 'indianapolis-v1', 'a circuit drawn at the end of the last race is the one this load builds', r.trackId);
 
 const tally = (fn) => { const t = {}; for (let i = 0; i < 1000; i++) { const n = fn((i + 0.5) / 1000); t[n] = (t[n] || 0) + 1; } return t; };
@@ -702,7 +702,7 @@ check(r.clear === 500 && r.cloudy === 250 && r.rain === 250, 'weather: clear twi
 r = tally((x) => T.drawCircuit(IDS, 'silverstone-v1', x));
 check(!r['silverstone-v1'] && Object.keys(r).length === 4 && Object.values(r).every((n) => n === 250),
   'circuits with equal weight, never the one before: four of 250 and no Silverstone', JSON.stringify(r));
-let prev = 'monaco-gp-v1', twice = 0;
+let prev = 'monaco-gp-v2', twice = 0;
 w = rolls([0.0, 0.99, 0.5, 0.25, 0.75, 0.1, 0.6, 0.33, 0.9, 0.05, 0.45, 0.66, 0.2, 0.8, 0.15, 0.95, 0.4, 0.7, 0.3, 0.55]);
 for (let i = 0; i < 20; i++) { const n = T.drawLoad(RAND, { firstVisit: false, ids: IDS, last: prev }, w).trackId; if (n === prev) twice++; prev = n; }
 check(twice === 0, 'twenty draws one after another never give the same circuit twice running', twice + ' repeats');

@@ -255,7 +255,7 @@ var WEATHER_NAMES = ['clear', 'cloudy', 'rain'];
 /* WHO STARTS WHERE, AND WHO KEEPS WHAT. 24 Nov 2026, the owner, having played
    the Ultra build on his phone: "seems to work.. well we need to default to
    Ultra Dusk and Monaco as game 1 now". So a player who has never chosen
-   gets the Ultra tier, at dusk, at Monaco (monaco-gp-v1), on a phone as on
+   gets the Ultra tier, at dusk, at Monaco (monaco-gp-v2 since 16 Dec 2026), on a phone as on
    a desk, on the title screen and for the first race.
 
    A player who picked a tier, an hour or a circuit keeps it. What was saved
@@ -324,6 +324,12 @@ var DEFAULTS_WERE = {
   2: { trackId: 'monaco-gp-v1', timeOfDay: 'dusk', weather: 'clear', steerSens: 6 }
 };
 
+/* Circuits replaced by a new layout, old id to new. Saved settings that name
+   the old id are read as the new one (settingsTake, below). The old
+   layout's times stay on their own board in the database and are not
+   carried over: they were set on a different road. */
+var TRACK_RENAMED = { 'monaco-gp-v1': 'monaco-gp-v2' };
+
 /* Copies what a saved object `p` holds into the settings `s`, field by
    field. `was` is DEFAULTS_WERE for the number it was saved under, or null
    for an object saved under today's. */
@@ -356,8 +362,11 @@ function settingsTake(s, p, was) {
   if ((p.weather === RANDOM || WEATHER_NAMES.indexOf(p.weather) >= 0) && !unchosen('weather', p.weather)) s.weather = p.weather;
   /* Validated against the registry: a stale or hand-edited id must fall
      back to a real circuit rather than crashing the boot. */
-  if (typeof p.trackId === 'string' && (p.trackId === RANDOM || trackById(p.trackId).id === p.trackId) && !unchosen('trackId', p.trackId)) {
-    s.trackId = p.trackId;
+  /* A circuit that was replaced by a new layout is read as the new one, once
+     `unchosen` has been asked about the id as it was saved. */
+  var tid = TRACK_RENAMED.hasOwnProperty(p.trackId) ? TRACK_RENAMED[p.trackId] : p.trackId;
+  if (typeof p.trackId === 'string' && !unchosen('trackId', p.trackId) && (tid === RANDOM || trackById(tid).id === tid)) {
+    s.trackId = tid;
   }
   /* tiltSens is the old field name — read it so anyone who already set a
      value keeps it instead of being silently reset to the default */
@@ -449,7 +458,7 @@ var WEATHER_WEIGHTS = { clear: 2, cloudy: 1, rain: 1 };
    title's opening shot is made for it. The settings are still saved as
    RANDOM, so everything after that first race is drawn. To draw even the
    first visit, make this null. */
-var FIRST_VISIT = { trackId: 'monaco-gp-v1', timeOfDay: 'dusk', weather: 'clear' };
+var FIRST_VISIT = { trackId: 'monaco-gp-v2', timeOfDay: 'dusk', weather: 'clear' };
 
 /* One of `names`, by `weights` (a weight for each name, or none for equal
    weights), with the roll r from 0 up to 1. */
