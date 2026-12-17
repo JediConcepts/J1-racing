@@ -1,9 +1,9 @@
 {
-  "recordedAt": "913ee61",
+  "recordedAt": "bbbe3cd",
   "races": {
-    "monaco-gp-v1": {
-      "ticks": 13682,
-      "sha256": "6037856e7333ebddb95883a580929cc5c51aa3d179787cb47731204d86ed66bd"
+    "monaco-gp-v2": {
+      "ticks": 16918,
+      "sha256": "618079192629cd1c8058c7d66ed3987bf373ffc0851cbb18ab48fd902a4a00cf"
     },
     "las-vegas-v1": {
       "ticks": 21791,
