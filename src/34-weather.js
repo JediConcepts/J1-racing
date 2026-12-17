@@ -351,6 +351,15 @@ function wetHorizon() {
   return _wetHorizon;
 }
 
+/* How much of the smear is drawn: 1 in the open, 0 with the camera under
+   Monaco's tunnel roof, where the road is dry and the ceiling lamps would
+   otherwise be mirrored into the air below them (Game.tunnelOpen). */
+var _wetOpen = null;
+function wetOpen() {
+  if (!_wetOpen) _wetOpen = THREE.TSL.uniform(1);
+  return _wetOpen;
+}
+
 function wetSmear(bloomTex, at) {
   var T = THREE.TSL, h = wetHorizon();
   var below = at.y.sub(h);
@@ -367,5 +376,5 @@ function wetSmear(bloomTex, at) {
      where the road is under the camera, the mirror is furthest out and the
      player's own car is drawn */
   var low = below.smoothstep(0.01, 0.08).mul(T.float(1.0).sub(below.smoothstep(0.22, 0.48)));
-  return sum.mul(WET_SMEAR.strength / total).mul(low);
+  return sum.mul(WET_SMEAR.strength / total).mul(low).mul(wetOpen());
 }

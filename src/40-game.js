@@ -494,6 +494,8 @@ Game.prototype.drawFrame = function (fade) {
     this.camera.updateMatrixWorld();
     var up = clamp(-ce[9], -0.99, 0.99);
     wetHorizon().value = 0.5 + Math.tan(Math.asin(up)) / (2 * Math.tan(this.camera.fov * Math.PI / 360));
+    /* and none of them under the tunnel roof, where the road is dry */
+    wetOpen().value = this.tunnelOpen();
   }
   this.renderer.setRenderTarget(this.rt);
   this.renderer.render(this.scene, this.camera);
@@ -3914,7 +3916,10 @@ Game.prototype.applyWeather = function () {
 /* Where the rain is drawn this frame: round the camera, falling by the time
    the frame loop has counted (rainT, see render), in the colour of the air,
    and none of it under Monaco's tunnel roof. */
-Game.prototype.placeRain = function () {
+/* How open to the sky the camera is: 0 under Monaco's tunnel roof, rising
+   to 1 over the 10 m beyond 7 m from the covered road, 1 everywhere else.
+   The rain and the lights in the wet road both go by it. */
+Game.prototype.tunnelOpen = function () {
   var cam = this.camera.position, amount = 1;
   var tun = this.scenery && this.scenery.tunnel;
   if (tun) {
@@ -3926,6 +3931,11 @@ Game.prototype.placeRain = function () {
     }
     amount = clamp((Math.sqrt(best) - 7) / 10, 0, 1);
   }
+  return amount;
+};
+
+Game.prototype.placeRain = function () {
+  var cam = this.camera.position, amount = this.tunnelOpen();
   var f = this.scene.fog.color;
   _rainColour.set(f.r * RAIN_LIGHT + RAIN_LIFT, f.g * RAIN_LIGHT + RAIN_LIFT, f.b * RAIN_LIGHT + RAIN_LIFT * 1.2);
   this.rain.place(cam, this.rainT || 0, _rainColour, amount);

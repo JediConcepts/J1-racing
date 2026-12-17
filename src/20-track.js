@@ -1074,6 +1074,35 @@ function trackSkirt(track) {
     sm[s][i] = m;
   }
   track.skirt = sm;
+  /* Where the pavement stops short (at the bend's centre, or halfway to
+     another road) it left a pit down to the town ground, metres below.
+     skirtFill[s][i] is how far past the barrier a floor at pavement level
+     carries on under it, out to another road's barrier, when that road is
+     at much the same height; 0 where there is no floor. buildTrackMeshes
+     lays it a little below the pavement, so the pavement covers it and it
+     shows only in the gaps. */
+  var fill = [new Float32Array(n), new Float32Array(n)];
+  for (s = 0; s < 2; s++) for (i = 0; i < n; i++) {
+    var have = sm[s][i];
+    if (have >= VERGE - 0.5) continue;
+    var fp = track.p[i], fl = track.lat[i], fsg = s ? 1 : -1, reach = 0;
+    for (var fo = WALL_HALF + have + 0.5; fo <= WALL_HALF + VERGE; fo += 0.5) {
+      var fx = fp.x + fl.x * fsg * fo, fz = fp.z + fl.z * fsg * fo;
+      if (monaco && monacoInWater(fx, fz)) break;
+      var near = Infinity, nj = -1;
+      for (var fj = 0; fj < n; fj++) {
+        var fd = Math.abs(fj - i); if (fd > n / 2) fd = n - fd;
+        if (fd <= 12) continue;
+        var ex = track.p[fj].x - fx, ez = track.p[fj].z - fz, e2 = ex * ex + ez * ez;
+        if (e2 < near) { near = e2; nj = fj; }
+      }
+      if (nj >= 0 && Math.abs(track.p[nj].y - fp.y) > 1.5 && near < (VERGE + WALL_HALF) * (VERGE + WALL_HALF)) { reach = 0; break; }
+      if (near < WALL_HALF * WALL_HALF) break;
+      reach = fo;
+    }
+    fill[s][i] = reach > WALL_HALF + have ? reach : 0;
+  }
+  track.skirtFill = fill;
   return sm;
 }
 
@@ -1104,6 +1133,9 @@ function buildTrackMeshes(track, scene) {
   var grass = new RibbonBuilder();
   var wall = new RibbonBuilder();
   var line = new RibbonBuilder();
+  /* the road under Monaco's tunnel roof, built apart so it stays dry in rain */
+  var roadD = new RibbonBuilder(), runoffD = new RibbonBuilder(), kerbD = new RibbonBuilder(), lineD = new RibbonBuilder();
+  var tunDry = track.def.tunnel;
 
   var vAccum = 0;
 
@@ -1112,6 +1144,7 @@ function buildTrackMeshes(track, scene) {
     var segLen = track.ds;
     var v0 = vAccum / 8, v1 = (vAccum + segLen) / 8;
     vAccum += segLen;
+    var dry = !!tunDry && i * track.ds >= tunDry[0] && i * track.ds < tunDry[1];
 
     var a0 = edge(track, i, -HALF_W), b0 = edge(track, i, HALF_W);
     var a1 = edge(track, i2, -HALF_W), b1 = edge(track, i2, HALF_W);
@@ -1119,24 +1152,24 @@ function buildTrackMeshes(track, scene) {
     /* racing surface — slight per-segment value shift keeps the flat shading
        from reading as one dead sheet at distance */
     var shade = (i % 7 === 0) ? COL.asphaltDark : COL.asphalt;
-    road.quad(a0, a1, b1, b0, [[0, v0], [0, v1], [1, v1], [1, v0]], shade);
+    (dry ? roadD : road).quad(a0, a1, b1, b0, [[0, v0], [0, v1], [1, v1], [1, v0]], shade);
 
     /* white track-limit lines, inset from the kerb */
     var wl = 0.28;
-    pushStrip(line, track, i, i2, HALF_W - 0.55, HALF_W - 0.55 + wl, 0.012, v0, v1, WHITE_C);
-    pushStrip(line, track, i, i2, -HALF_W + 0.55 - wl, -HALF_W + 0.55, 0.012, v0, v1, WHITE_C);
+    pushStrip(dry ? lineD : line, track, i, i2, HALF_W - 0.55, HALF_W - 0.55 + wl, 0.012, v0, v1, WHITE_C);
+    pushStrip(dry ? lineD : line, track, i, i2, -HALF_W + 0.55 - wl, -HALF_W + 0.55, 0.012, v0, v1, WHITE_C);
 
     /* kerbs only where the corner actually is */
     var k = track.curv[i];
     if (Math.abs(k) > 0.0026) {
       var innerSide = k > 0 ? 1 : -1;
       var kA = innerSide * HALF_W, kB = innerSide * (HALF_W + 1.6);
-      pushStrip(kerb, track, i, i2, Math.min(kA, kB), Math.max(kA, kB), 0.055, vAccum / 3, (vAccum + segLen) / 3, WHITE_C);
+      pushStrip(dry ? kerbD : kerb, track, i, i2, Math.min(kA, kB), Math.max(kA, kB), 0.055, vAccum / 3, (vAccum + segLen) / 3, WHITE_C);
     }
 
     /* sealed runoff both sides */
-    pushStrip(runoff, track, i, i2, HALF_W, WALL_HALF, -0.05, v0, v1, COL.runoff);
-    pushStrip(runoff, track, i, i2, -WALL_HALF, -HALF_W, -0.05, v0, v1, COL.runoff);
+    pushStrip(dry ? runoffD : runoff, track, i, i2, HALF_W, WALL_HALF, -0.05, v0, v1, COL.runoff);
+    pushStrip(dry ? runoffD : runoff, track, i, i2, -WALL_HALF, -HALF_W, -0.05, v0, v1, COL.runoff);
 
     /* grass or city street pavement skirt */
     if (track.def.skirtClip) {
@@ -1148,6 +1181,15 @@ function buildTrackMeshes(track, scene) {
       pushStripW(grass, track, i, i2, -wL0, -WALL_HALF, -wL1, -WALL_HALF, -0.55, v0 * 0.35, v1 * 0.35, cityPave);
       pushRetain(grass, track, i, i2, wR0, wR1, v0 * 0.35, v1 * 0.35);
       pushRetain(grass, track, i, i2, -wL0, -wL1, v0 * 0.35, v1 * 0.35);
+      /* the floor under the pavement's gaps (skirtFill in trackSkirt) */
+      var sf = track.skirtFill;
+      for (var fs = 0; fs < 2; fs++) {
+        var r0 = sf[fs][i], r1 = sf[fs][i2];
+        if (!r0 || !r1) continue;
+        var e0w = WALL_HALF + sk[fs][i] - 0.3, e1w = WALL_HALF + sk[fs][i2] - 0.3;
+        if (fs) pushStripW(grass, track, i, i2, e0w, r0, e1w, r1, -0.62, v0 * 0.35, v1 * 0.35, cityPave);
+        else pushStripW(grass, track, i, i2, -r0, -e0w, -r1, -e1w, -0.62, v0 * 0.35, v1 * 0.35, cityPave);
+      }
     } else if (track.id === 'monaco-gp-v2' || track.def.city) {
       var cityPavement = (i % 2 === 0) ? srgb(0xc4ab97) : srgb(0xb39c89);
       pushStrip(grass, track, i, i2, WALL_HALF, WALL_HALF + VERGE, -0.55, v0 * 0.35, v1 * 0.35, cityPavement);
@@ -1197,6 +1239,12 @@ function buildTrackMeshes(track, scene) {
   }));
   lineMesh.userData.wet = 'line';
   group.add(lineMesh);
+  /* the same surfaces under the tunnel roof: their own materials, never wet */
+  var dryParts = [[roadD, roadMesh], [runoffD, runoffMesh], [kerbD, kerbMesh], [lineD, lineMesh]];
+  for (var dp = 0; dp < dryParts.length; dp++) {
+    if (!dryParts[dp][0].pos.length) continue;
+    group.add(new THREE.Mesh(dryParts[dp][0].geometry(), dryParts[dp][1].material.clone()));
+  }
 
   /* receiveShadow is PER MESH — setting it on the Group does nothing, three.js
      never walks the tree for it. The road, kerbs, runoff and grass all take
