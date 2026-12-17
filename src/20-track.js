@@ -1372,7 +1372,7 @@ function placeStreetSign(track, scene, corner, signTex, standMat) {
          read on the approach: the end further down the road stays behind
          the barrier and the near end swings out */
       for (var ai = 0; ai < SIGN_TURNS.length; ai++) {
-        var sa = Math.sin(SIGN_TURNS[ai]), ca = Math.cos(SIGN_TURNS[ai]);
+        var sa = dsin(SIGN_TURNS[ai]), ca = dcos(SIGN_TURNS[ai]);
         var nx = -side * l.x * ca - f.x * sa, nz = -side * l.z * ca - f.z * sa;
         var ax = f.x * ca - side * l.x * sa, az = f.z * ca - side * l.z * sa;
         var out = setBack + sa * w / 2;
