@@ -2766,6 +2766,7 @@ Game.prototype.updatePositions = function () {
 /* --- camera ------------------------------------------------------------- */
 
 var _cf = new THREE.Vector3(), _cr = new THREE.Vector3(), _ideal = new THREE.Vector3(), _look = new THREE.Vector3();
+var _camFrame = { i: 0, lateral: 0, s: 0, y: 0, fwd: null, lat: null };
 var _camQ = new THREE.Quaternion(), _spinQ = new THREE.Quaternion();
 var _localOff = new THREE.Vector3(), _camEuler = new THREE.Euler(), _camEuler2 = new THREE.Euler();
 
@@ -2971,6 +2972,17 @@ Game.prototype.updateCamera = function (dt, snap) {
      0.8 m above the car's floor, well under this 1.1 m floor, so applying it
      would jack the driver's eye up out of the cockpit on every frame. */
   if (!onboard) {
+    /* and inside the barriers. 8 m behind a car that hugs the outside of a
+       bend, the camera stood beyond the barrier, and the barrier's dark top
+       crossed the picture as a bar between the camera and the car. Monaco,
+       with its barriers 1.5 m from the road, showed it at every corner. */
+    this.track.frame(this.camPos.x, this.camPos.z, p.frameIdx, _camFrame);
+    var camLim = WALL_HALF - 0.6, camOver = Math.abs(_camFrame.lateral) - camLim;
+    if (camOver > 0) {
+      var cSide = _camFrame.lateral > 0 ? 1 : -1;
+      this.camPos.x -= _camFrame.lat.x * cSide * camOver;
+      this.camPos.z -= _camFrame.lat.z * cSide * camOver;
+    }
     var ground = this.track.heightAt(this.camPos.x, this.camPos.z, p.frameIdx) + 1.1;
     if (this.camPos.y < ground) this.camPos.y = ground;
   }

@@ -1260,6 +1260,99 @@ function pushWall(rb, track, i, i2, off, h, vAcc) {
   var capIn0 = edgeY(track, i, off + inward * 0.35, h), capIn1 = edgeY(track, i2, off + inward * 0.35, h);
   if (inward > 0) rb.quad(top0, top1, capIn1, capIn0, [[u0, 0], [u1, 0], [u1, 0.2], [u0, 0.2]], WHITE_C);
   else rb.quad(capIn0, capIn1, top1, top0, [[u0, 0.2], [u1, 0.2], [u1, 0], [u0, 0]], WHITE_C);
+  /* THE BACK AND THE TOP. The face above is one sheet that only the track
+     side draws, so from behind it was not there at all: on Monaco, where the
+     other leg of the road or the pavement looks straight at the back of a
+     barrier, the road showed through it as a hole. So the barrier is given
+     a back, WALL_BACK further out, reaching down 0.55 m to the level of the
+     pavement behind it (which is laid 0.5 m below the runoff), and a top
+     closing the two. The face the driver sees does not change. */
+  var out = -inward;
+  var bb0 = edgeY(track, i, off + out * WALL_BACK, -0.55), bb1 = edgeY(track, i2, off + out * WALL_BACK, -0.55);
+  var bt0 = edgeY(track, i, off + out * WALL_BACK, h), bt1 = edgeY(track, i2, off + out * WALL_BACK, h);
+  if (inward > 0) rb.quad(bb0, bb1, bt1, bt0, [[u0, 1], [u1, 1], [u1, 0], [u0, 0]], WHITE_C);
+  else rb.quad(bb1, bb0, bt0, bt1, [[u1, 1], [u0, 1], [u0, 0], [u1, 0]], WHITE_C);
+  if (inward > 0) rb.quad(bt0, bt1, top1, top0, [[u0, 0], [u1, 0], [u1, 0.2], [u0, 0.2]], WHITE_C);
+  else rb.quad(top0, top1, bt1, bt0, [[u0, 0.2], [u1, 0.2], [u1, 0], [u0, 0]], WHITE_C);
+}
+var WALL_BACK = 0.3;
+
+/* True when (x, z) is further than r from the centre line of every stretch
+   of road, the far legs included, not only the one beside it. */
+function roadClear(track, x, z, r) {
+  for (var j = 0; j < track.n; j++) {
+    var dx = x - track.p[j].x, dz = z - track.p[j].z;
+    if (dx * dx + dz * dz < r * r) return false;
+  }
+  return true;
+}
+
+/* A corner board on a street circuit, where the barrier stands at the road's
+   edge (RUNOFF < 3). The usual board stands square to the road 3.6 m past
+   the barrier, which a wide runoff has room for; at Monaco a board as wide
+   as "FAIRMONT HAIRPIN" reached right across the road, and seen from the
+   other leg of the hairpin it showed its mirrored back. So here the board
+   runs ALONG the road just behind the barrier, its lettered face to the
+   track, its back closed by a dark panel, on two posts at its ends.
+
+   Its place is searched for: 24 samples before the corner first, as the
+   usual board, then nearer and further, the outside of the bend before the
+   inside. A place is taken only if every point of the board and its posts
+   is further than the barrier's back from EVERY stretch of road, not only
+   the one it stands beside, and out of the water. A corner with no such
+   place gets no board rather than one over the road. Uses no random draw,
+   so nothing laid after it moves. */
+var SIGN_TURNS = [0.61, 0.44, 0.26, 0];   /* 35, 25, 15 and 0 degrees */
+function placeStreetSign(track, scene, corner, signTex, standMat) {
+  var n = track.n;
+  var h = 1.7, w = Math.min(h * signTex.image.width / signTex.image.height, 11);
+  var setBack = WALL_HALF + WALL_BACK + 0.7;
+  var clear = WALL_HALF + WALL_BACK + 0.2;
+  var outside = track.curv[corner.index] > 0 ? -1 : 1;
+  var tries = [24, 20, 28, 16, 32, 12, 36, 8];
+  for (var sideK = 0; sideK < 2; sideK++) {
+    var side = sideK === 0 ? outside : -outside;
+    for (var k = 0; k < tries.length; k++) {
+      var si = (corner.index - tries[k] + n) % n;
+      if (track.def.tunnel && si > track.def.tunnel[0] / track.ds - 10 && si < track.def.tunnel[1] / track.ds + 5) continue;
+      var p = track.p[si], l = track.lat[si], f = track.fwd[si];
+      /* turned toward the oncoming car where there is room, so it can be
+         read on the approach: the end further down the road stays behind
+         the barrier and the near end swings out */
+      for (var ai = 0; ai < SIGN_TURNS.length; ai++) {
+        var sa = Math.sin(SIGN_TURNS[ai]), ca = Math.cos(SIGN_TURNS[ai]);
+        var nx = -side * l.x * ca - f.x * sa, nz = -side * l.z * ca - f.z * sa;
+        var ax = f.x * ca - side * l.x * sa, az = f.z * ca - side * l.z * sa;
+        var out = setBack + sa * w / 2;
+        var cx = p.x + l.x * side * out, cz = p.z + l.z * side * out;
+        var ok = true;
+        for (var q = -1; q <= 1 && ok; q += 0.25) {
+          var x = cx + ax * q * (w / 2 + 0.3), z = cz + az * q * (w / 2 + 0.3);
+          if (track.id === 'monaco-gp-v2' && monacoInWater(x, z)) ok = false;
+          else if (!roadClear(track, x, z, clear)) ok = false;
+        }
+        if (!ok) continue;
+        var y = groundY(track, si, side * WALL_HALF) - 0.5;
+        var yaw = datan2(nx, nz);
+        var face = wideShadow(new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ map: signTex })), true, false);
+        face.position.set(cx, y + 2.2 + h / 2, cz);
+        face.rotation.y = yaw;
+        scene.add(face);
+        var back = wideShadow(new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, h + 0.2, 0.12), standMat), true, false);
+        back.position.set(cx - nx * 0.08, y + 2.2 + h / 2, cz - nz * 0.08);
+        back.rotation.y = yaw;
+        scene.add(back);
+        for (var e = -1; e <= 1; e += 2) {
+          var post = wideShadow(new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2 + h, 0.22), standMat), true, false);
+          post.position.set(cx + ax * e * (w / 2 - 0.3) - nx * 0.2, y + (2.2 + h) / 2, cz + az * e * (w / 2 - 0.3) - nz * 0.2);
+          scene.add(post);
+        }
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /* Marks a mesh that joins the shadows only in a tier that has them across
@@ -1499,6 +1592,15 @@ function buildScenery(track, scene) {
   for (i = 0; i < 10; i++) {
     var pi = (track.startIndex - 20 + i * 4 + n) % n;
     var pp = track.p[pi], pl = track.lat[pi], pf = track.fwd[pi];
+    /* On a street circuit another stretch of road can pass right behind
+       the pit wall (Monaco's Tabac runs 18 m from the start), and an 11 m
+       board there stood at that road's barrier, square to it. Such a board
+       is left out; the rest stand where they always have. */
+    if (RUNOFF < 3) {
+      var bx = pp.x + pl.x * (WALL_HALF + 2.6), bz = pp.z + pl.z * (WALL_HALF + 2.6), roomy = true;
+      for (var bq = -1; bq <= 1 && roomy; bq += 0.5) roomy = roadClear(track, bx + pf.x * bq * 5.5, bz + pf.z * bq * 5.5, WALL_HALF + 2.0);
+      if (!roomy) continue;
+    }
     var board = wideShadow(new THREE.Mesh(new THREE.BoxGeometry(11, 2.0, 0.4), pitMat), true, false);
     board.position.set(pp.x + pl.x * (WALL_HALF + 2.6), groundY(track, pi, WALL_HALF + 2.6) + 1.6, pp.z + pl.z * (WALL_HALF + 2.6));
     /* -PI/2 runs the board along the track and turns its lettered face inward */
@@ -1516,6 +1618,7 @@ function buildScenery(track, scene) {
     if (track.def.tunnel && si > track.def.tunnel[0] / track.ds - 10 && si < track.def.tunnel[1] / track.ds + 5) continue; /* skip signs in tunnel */
     
     var signTex = texFromCanvas(makeSignTex(corner.name, '#1b1c22', '#ff8000', '#ff8000'), 1, 1, true);
+    if (RUNOFF < 3) { placeStreetSign(track, scene, corner, signTex, standMat); continue; }
     var signMat = new THREE.MeshBasicMaterial({
       map: signTex,
       side: THREE.DoubleSide

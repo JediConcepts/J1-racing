@@ -1019,27 +1019,27 @@ function makeBuildingTex(baseColor, winColor) {
 function makeCheckeredBannerTex(text, bg, fg, accent) {
   var w = 512, h = 64, cv = makeCanvas(w, h), ctx = cv.getContext('2d');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-  
-  ctx.fillStyle = '#111';
-  for (var y = 0; y < 4; y++) {
-    for (var x = 0; x < 8; x++) {
-      if ((x+y)%2 === 0) {
-        ctx.fillRect(x*16, y*16, 16, 16);
-        ctx.fillRect(w - 128 + x*16, y*16, 16, 16);
-      }
-    }
+
+  /* The lettering has to sit inside the plain middle. At 3x a long title
+     ("THE TUNNEL - MONTE CARLO", 432 px) ran out over both checkered ends,
+     so a title that does not fit between two 128 px ends at 3x drops to 2x
+     and the ends shrink, in whole squares, to leave it room. A title that
+     fits at 3x is drawn exactly as it always was. */
+  var scale = 3, cols = 8;
+  if (textWidth(text, 3, 1) > w - 2 * 128 - 16) {
+    scale = 2;
+    cols = clamp(Math.floor(((w - textWidth(text, 2, 1)) / 2 - 12) / 16), 1, 8);
   }
-  ctx.fillStyle = '#fff';
+  var band = cols * 16;
   for (var y = 0; y < 4; y++) {
-    for (var x = 0; x < 8; x++) {
-      if ((x+y)%2 !== 0) {
-        ctx.fillRect(x*16, y*16, 16, 16);
-        ctx.fillRect(w - 128 + x*16, y*16, 16, 16);
-      }
+    for (var x = 0; x < cols; x++) {
+      ctx.fillStyle = (x + y) % 2 === 0 ? '#111' : '#fff';
+      ctx.fillRect(x * 16, y * 16, 16, 16);
+      ctx.fillRect(w - band + x * 16, y * 16, 16, 16);
     }
   }
 
   if (accent) { ctx.fillStyle = accent; ctx.fillRect(0, 0, w, 4); ctx.fillRect(0, h - 4, w, 4); }
-  drawTextCenter(ctx, text, w / 2, (h - GLYPH_H * 3) / 2, 3, fg, null, 1);
+  drawTextCenter(ctx, text, w / 2, (h - GLYPH_H * scale) / 2, scale, fg, null, 1);
   return cv;
 }

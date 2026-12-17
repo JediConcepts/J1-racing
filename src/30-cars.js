@@ -303,6 +303,14 @@ var ROLL = 0.42;
 var WHEELBASE = 4.55;
 var GEARS = 8;
 
+/* The four corners of the body's footprint, [metres ahead, metres to the
+   right], from buildCarMesh: front wing tips 3.4 m ahead and 0.98 m out,
+   rear wing 2.6 m behind and 0.95 m out. If the car's shape moves, these
+   move with it. BODY_WALL_GAP is how far from the barrier's face a corner
+   is stopped, so the paint never touches the wall in the picture. */
+var BODY_CORNERS = [[3.4, 0.98], [3.4, -0.98], [-2.6, 0.95], [-2.6, -0.95]];
+var BODY_WALL_GAP = 0.08;
+
 function Vehicle(track, livery, isPlayer) {
   this.track = track;
   this.livery = livery;
@@ -332,6 +340,8 @@ function Vehicle(track, livery, isPlayer) {
 
   this.frameIdx = 0;
   this.f = { i: 0, lateral: 0, s: 0, y: 0, fwd: null, lat: null };
+  /* a second frame for the body's corners at the barrier (step) */
+  this.fc = { i: 0, lateral: 0, s: 0, y: 0, fwd: null, lat: null };
 
   this.lapsDone = 0;
   this.lapStart = 0;
@@ -480,6 +490,38 @@ Vehicle.prototype.step = function (dt, input, raceLive) {
     this.vFwd = vx * fx + vz * fz;
     this.vLat = vx * rx + vz * rz;
     this.vFwd = Math.max(this.vFwd, -8);
+  }
+
+  /* The body, not only its centre. The rule above keeps the centre 1.1 m
+     inside the barrier, which holds a car running straight along it, but a
+     car at an angle reaches 3.4 m ahead and 2.6 m behind that centre, and
+     on Monaco, where the barrier stands 1.5 m from the road, noses went up
+     to 0.9 m through it. So each corner of the body's footprint is held at
+     the barrier's face as well. A car that never brings a corner to the
+     face, which is every car on the circuits with wide runoff, is not
+     touched by this, and its race does not move. */
+  for (var bc = 0; bc < 4; bc++) {
+    var ca = BODY_CORNERS[bc][0], cl = BODY_CORNERS[bc][1];
+    var cfx = dsin(this.yaw), cfz = dcos(this.yaw), crx = dcos(this.yaw), crz = -dsin(this.yaw);
+    var cx = this.pos.x + cfx * ca + crx * cl, cz = this.pos.z + cfz * ca + crz * cl;
+    t.frame(cx, cz, this.frameIdx, this.fc);
+    var cOver = Math.abs(this.fc.lateral) - (WALL_HALF - BODY_WALL_GAP);
+    if (cOver <= 0) continue;
+    var cs = sign(this.fc.lateral), clat = this.fc.lat;
+    this.pos.x -= clat.x * cs * cOver;
+    this.pos.z -= clat.z * cs * cOver;
+    var cvx = cfx * this.vFwd + crx * this.vLat;
+    var cvz = cfz * this.vFwd + crz * this.vLat;
+    var cnx = -clat.x * cs, cnz = -clat.z * cs;
+    var cvn = cvx * cnx + cvz * cnz;
+    if (cvn < 0) {
+      cvx -= cvn * 1.35 * cnx; cvz -= cvn * 1.35 * cnz;
+      cvx *= 0.86; cvz *= 0.86;
+      this.hitImpulse = Math.max(this.hitImpulse, clamp(-cvn / 22, 0, 1));
+      this.yawRate *= 0.35;
+    }
+    this.vFwd = Math.max(cvx * cfx + cvz * cfz, -8);
+    this.vLat = cvx * crx + cvz * crz;
   }
 
   /* lap bookkeeping */
