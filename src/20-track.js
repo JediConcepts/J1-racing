@@ -1343,6 +1343,13 @@ function placeStreetSign(track, scene, corner, signTex, standMat) {
         back.position.set(cx - nx * 0.08, y + 2.2 + h / 2, cz - nz * 0.08);
         back.rotation.y = yaw;
         scene.add(back);
+        /* lettered on the back as well, the right way round, for the boards
+           that a leg of road further on approaches from behind */
+        var rear = wideShadow(new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ map: signTex })), true, false);
+        rear.position.set(cx - nx * 0.15, y + 2.2 + h / 2, cz - nz * 0.15);
+        rear.rotation.y = yaw + Math.PI;
+        scene.add(rear);
         for (var e = -1; e <= 1; e += 2) {
           var post = wideShadow(new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2 + h, 0.22), standMat), true, false);
           post.position.set(cx + ax * e * (w / 2 - 0.3) - nx * 0.2, y + (2.2 + h) / 2, cz + az * e * (w / 2 - 0.3) - nz * 0.2);
