@@ -222,7 +222,14 @@ for (const { def, t, halfW, cx, cz } of built) {
     if (mag < 1e-6) continue; /* effectively straight here */
 
     const l = t.lat[i];
-    const insideIsPlusLat = (mx / mag) * l.x + (mz / mag) * l.z > 0;
+    /* Only the sideways part of (a-b)+(c-b) says which side the bend is on;
+       its part along the road comes from uneven spacing. Under 1 cm sideways
+       the road is straight for that step and the side is noise: the redrawn
+       Monaco has one such step at La Rascasse's exit, between two right
+       handers, whose 3 mm the test read as a bend the other way. */
+    const side = mx * l.x + mz * l.z;
+    if (Math.abs(side) < 0.01) continue;
+    const insideIsPlusLat = side > 0;
     t.pointAt(i, insideIsPlusLat ? +halfW : -halfW, A); /* inside  */
     t.pointAt(i, insideIsPlusLat ? -halfW : +halfW, B); /* outside */
 

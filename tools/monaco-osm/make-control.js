@@ -29,11 +29,13 @@ const BEND_GAP = 8;        /* metres between control points in a bend */
 /* Height above the pit straight, metres, by distance from the start line
    along the race direction. OpenStreetMap carries no heights; these follow
    the known profile: level to Sainte Devote, the climb up Beau Rivage to
-   Massenet and Casino, down through Mirabeau and the hairpin to sea level at
-   Portier, level through the tunnel and round the harbour. */
+   Massenet and Casino, down through Mirabeau, the hairpin itself nearly
+   level (its two legs are 14 m apart on the map, so a slope through it puts
+   one leg 13 m above the other), down to Portier and on down through the
+   tunnel to the harbour, then level round the harbour. */
 const PROFILE = [
   [0, 0], [200, 0], [260, 2], [450, 20], [640, 38], [780, 42], [900, 40],
-  [1020, 33], [1140, 24], [1270, 15], [1360, 6], [1420, 2], [1900, 0],
+  [1020, 33], [1110, 26], [1330, 23], [1400, 17], [1900, 1], [2000, 0],
   [3400, 0]
 ];
 
@@ -166,11 +168,33 @@ function centreOf(a, b, c) {
   return [(a2 * (b[1] - c[1]) + b2 * (c[1] - a[1]) + c2 * (a[1] - b[1])) / d,
           (a2 * (c[0] - b[0]) + b2 * (a[0] - c[0]) + c2 * (b[0] - a[0])) / d];
 }
+/* The Nouvelle Chicane is an S, not a one way bend, and scaling it about
+   one centre after another (over twenty passes) blew it up into a loop that
+   ran back towards Beau Rivage, 14 m from the climb. An S is opened the other
+   way: smoothing it straightens it. So in CHICANE (metres along the map's
+   line, before scaling) the line is smoothed again, a little at a time, until
+   its tightest bend is MIN_RADIUS, and the scaling below leaves it alone. */
+const CHICANE = [2000, 2260];
+const inChicane = (i) => { const m = i * L0 / N; return m >= CHICANE[0] && m <= CHICANE[1]; };
+const chicaneBefore = Math.min(...radii(P).filter((_, i) => inChicane(i)));
+for (let pass = 0; pass < 400; pass++) {
+  const rad = radii(P);
+  if (Math.min(...rad.filter((_, i) => inChicane(i))) >= MIN_RADIUS * 0.97) break;
+  const sm = smooth(P, 3, 9);
+  P = P.map((p, i) => {
+    const m = i * L0 / N;
+    const w = clampT((m - CHICANE[0]) / 40) * clampT((CHICANE[1] - m) / 40);
+    return [p[0] + (sm[i][0] - p[0]) * w, p[1] + (sm[i][1] - p[1]) * w];
+  });
+}
+function clampT(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+const chicaneAfter = Math.min(...radii(P).filter((_, i) => inChicane(i)));
+
 const opened = [];
 for (let pass = 0; pass < 40; pass++) {
   const rad = radii(P);
-  let m = 0;
-  for (let i = 1; i < N; i++) if (rad[i] < rad[m]) m = i;
+  let m = -1;
+  for (let i = 0; i < N; i++) if (!inChicane(i) && (m < 0 || rad[i] < rad[m])) m = i;
   if (rad[m] >= MIN_RADIUS * 0.97) break;
   const c = centreOf(P[(m - 5 + N) % N], P[m], P[(m + 5) % N]);
   const f = MIN_RADIUS / rad[m];
@@ -203,13 +227,27 @@ for (let i = 1; i < N; i++) {
 }
 if ((N - last) * L / N < BEND_GAP * 0.6) ctrl.pop();
 
-/* 7. heights */
+/* 7. heights. A monotone cubic (Fritsch and Carlson) through PROFILE, so the
+   gradient runs on through each point. An ease in and out between each pair
+   of points (the first version) levels the road at every point and makes the
+   hill a staircase, with nearly 16% between the steps. */
+const SLOPE = (function () {
+  const n = PROFILE.length, d = [], m = new Array(n).fill(0);
+  for (let k = 0; k < n - 1; k++) d.push((PROFILE[k + 1][1] - PROFILE[k][1]) / (PROFILE[k + 1][0] - PROFILE[k][0]));
+  for (let k = 1; k < n - 1; k++) {
+    if (d[k - 1] * d[k] <= 0) continue;
+    const h0 = PROFILE[k][0] - PROFILE[k - 1][0], h1 = PROFILE[k + 1][0] - PROFILE[k][0];
+    m[k] = 3 * (h0 + h1) / ((2 * h1 + h0) / d[k - 1] + (h1 + 2 * h0) / d[k]);
+  }
+  return m;
+})();
 function heightAt(s) {
   for (let k = 0; k < PROFILE.length - 1; k++) {
     const a = PROFILE[k], b = PROFILE[k + 1];
     if (s <= b[0]) {
-      const t = (s - a[0]) / (b[0] - a[0]);
-      return a[1] + (b[1] - a[1]) * (0.5 - 0.5 * Math.cos(Math.PI * t));
+      const h = b[0] - a[0], t = (s - a[0]) / h, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * a[1] + (t3 - 2 * t2 + t) * h * SLOPE[k] +
+        (-2 * t3 + 3 * t2) * b[1] + (t3 - t2) * h * SLOPE[k + 1];
     }
   }
   return 0;
@@ -221,6 +259,7 @@ const report = {
   joins: joins.map((j) => +j.toFixed(1)),
   tightestBefore: +before.toFixed(1), opened: opened,
   tightestAfter: +Math.min(...rad).toFixed(1),
+  chicane: [+chicaneBefore.toFixed(1), +chicaneAfter.toFixed(1)],
   controlPoints: ctrl.length,
   tunnelMetres: [Math.round(tunnelIdx[0] * L / N), Math.round(tunnelIdx[tunnelIdx.length - 1] * L / N)]
 };

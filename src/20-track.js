@@ -203,230 +203,223 @@ var BRANDS_CORNERS = [
 var MONACO_CONTROL = [
   [0.1, 0.0, 0.0],
   [-3.2, -40.0, 0.0],
-  [-4.0, -80.2, 0.0],
-  [0.1, -120.1, 0.0],
-  [10.4, -158.8, 0.0],
-  [12.5, -166.6, 0.0],
-  [15.7, -186.4, 0.0],
-  [17.4, -194.3, 0.0],
-  [21.1, -201.4, 0.0],
-  [27.6, -205.8, 0.2],
-  [35.4, -207.6, 0.5],
-  [75.2, -213.0, 2.0],
-  [114.9, -219.4, 4.0],
-  [153.7, -229.5, 9.0],
-  [192.2, -241.0, 14.8],
-  [231.1, -250.9, 19.0],
-  [271.0, -255.6, 20.2],
-  [278.9, -256.9, 20.5],
-  [286.6, -259.1, 20.9],
-  [323.1, -275.9, 25.1],
-  [359.7, -292.2, 30.9],
-  [398.3, -303.3, 35.9],
-  [405.9, -305.8, 36.6],
-  [413.8, -307.4, 37.2],
-  [421.8, -306.5, 37.6],
-  [429.8, -306.4, 37.9],
-  [437.7, -307.6, 38.0],
-  [445.6, -309.2, 38.0],
-  [453.3, -311.6, 38.1],
-  [460.7, -314.6, 38.3],
-  [467.8, -318.4, 38.5],
-  [474.5, -322.8, 38.7],
-  [480.8, -327.7, 39.0],
-  [486.8, -333.1, 39.3],
-  [492.3, -338.9, 39.7],
-  [497.3, -345.2, 40.0],
-  [501.5, -352.0, 40.4],
-  [504.6, -359.5, 40.7],
-  [506.1, -367.3, 41.1],
-  [506.3, -375.4, 41.3],
-  [505.6, -383.4, 41.6],
-  [504.2, -391.3, 41.8],
-  [502.2, -399.0, 41.9],
-  [497.1, -412.1, 42.0],
-  [493.6, -419.3, 42.0],
-  [488.9, -425.9, 41.9],
-  [466.6, -446.1, 41.3],
-  [461.2, -452.0, 41.1],
-  [456.8, -458.7, 40.9],
-  [454.1, -466.3, 40.7],
-  [453.7, -474.3, 40.5],
-  [455.4, -482.1, 40.3],
-  [458.4, -489.5, 40.2],
-  [462.3, -496.5, 40.1],
-  [485.7, -529.1, 39.4],
-  [509.3, -561.6, 36.2],
-  [533.5, -593.7, 33.3],
-  [557.5, -625.9, 32.1],
-  [563.5, -633.9, 31.3],
-  [568.8, -640.0, 30.5],
-  [575.7, -643.9, 29.6],
-  [583.6, -643.8, 28.7],
-  [590.8, -640.4, 27.8],
-  [596.5, -634.7, 26.9],
-  [600.1, -627.6, 26.0],
-  [601.7, -619.7, 25.3],
-  [602.3, -611.7, 24.7],
-  [603.7, -603.8, 24.3],
-  [606.5, -596.3, 24.0],
-  [614.9, -582.6, 23.9],
-  [618.6, -575.5, 23.6],
-  [621.2, -567.9, 23.1],
-  [623.1, -560.1, 22.5],
-  [625.9, -552.6, 21.8],
-  [630.9, -546.4, 21.0],
-  [638.2, -543.5, 20.2],
-  [646.0, -545.1, 19.3],
-  [651.8, -550.5, 18.5],
-  [653.9, -558.2, 17.6],
-  [651.6, -565.8, 16.9],
-  [646.2, -571.6, 16.2],
-  [639.8, -576.5, 15.7],
-  [633.9, -581.9, 15.3],
-  [622.8, -596.2, 15.0],
-  [618.6, -603.0, 14.7],
-  [616.7, -610.8, 14.0],
-  [618.7, -618.4, 13.1],
-  [624.4, -624.0, 12.0],
-  [631.6, -627.4, 10.8],
-  [645.1, -631.5, 8.6],
-  [652.6, -634.3, 7.6],
-  [665.3, -640.4, 6.3],
-  [672.8, -643.3, 6.0],
-  [680.6, -645.0, 5.9],
-  [688.6, -644.6, 5.5],
-  [695.5, -640.7, 4.9],
-  [699.0, -633.6, 4.1],
-  [699.5, -625.6, 3.2],
-  [695.4, -585.6, 2.0],
-  [693.0, -545.6, 1.9],
-  [686.5, -506.0, 1.8],
-  [675.0, -467.5, 1.6],
-  [658.7, -430.8, 1.4],
-  [637.9, -396.5, 1.1],
-  [612.8, -365.2, 0.9],
-  [584.0, -337.2, 0.6],
-  [551.9, -313.2, 0.4],
-  [517.0, -293.4, 0.2],
-  [481.2, -275.1, 0.1],
-  [463.2, -266.2, 0.0],
-  [425.2, -253.3, 0.0],
-  [386.1, -244.5, 0.0],
-  [374.2, -242.5, 0.0],
-  [366.2, -241.9, 0.0],
-  [358.3, -243.3, 0.0],
-  [350.8, -246.1, 0.0],
-  [343.5, -249.5, 0.0],
-  [336.6, -253.5, 0.0],
-  [329.3, -256.9, 0.0],
-  [321.4, -258.2, 0.0],
-  [313.7, -256.1, 0.0],
-  [307.5, -251.1, 0.0],
-  [304.3, -243.9, 0.0],
-  [305.7, -236.1, 0.0],
-  [310.4, -229.6, 0.0],
-  [316.9, -224.9, 0.0],
-  [325.7, -220.2, 0.0],
-  [332.4, -215.8, 0.0],
-  [337.4, -209.6, 0.0],
-  [340.0, -202.0, 0.0],
-  [340.4, -194.0, 0.0],
-  [337.6, -186.6, 0.0],
-  [331.5, -181.4, 0.0],
-  [324.0, -178.6, 0.0],
-  [316.3, -176.5, 0.0],
-  [308.4, -174.9, 0.0],
-  [300.6, -176.1, 0.0],
-  [294.8, -181.5, 0.0],
-  [290.8, -188.5, 0.0],
-  [289.9, -196.3, 0.0],
-  [293.2, -203.6, 0.0],
-  [297.4, -210.4, 0.0],
-  [299.8, -218.0, 0.0],
-  [298.0, -225.8, 0.0],
-  [292.4, -231.3, 0.0],
-  [284.7, -233.5, 0.0],
-  [276.8, -232.6, 0.0],
-  [269.4, -229.5, 0.0],
-  [262.7, -225.0, 0.0],
-  [253.2, -217.7, 0.0],
-  [246.4, -213.3, 0.0],
-  [239.0, -210.3, 0.0],
-  [199.3, -204.5, 0.0],
-  [159.5, -198.9, 0.0],
-  [119.9, -192.8, 0.0],
-  [86.0, -188.4, 0.0],
-  [78.2, -186.6, 0.0],
-  [71.3, -182.6, 0.0],
-  [66.2, -176.3, 0.0],
-  [49.2, -140.1, 0.0],
-  [39.9, -101.1, 0.0],
-  [39.0, -67.0, 0.0],
-  [39.8, -59.0, 0.0],
-  [41.6, -51.2, 0.0],
-  [44.5, -43.7, 0.0],
-  [49.1, -37.2, 0.0],
-  [61.4, -26.8, 0.0],
-  [67.2, -21.2, 0.0],
-  [71.2, -14.3, 0.0],
-  [73.1, -6.5, 0.0],
-  [79.9, 33.0, 0.0],
-  [87.2, 72.5, 0.0],
-  [90.2, 86.2, 0.0],
-  [91.4, 94.2, 0.0],
-  [90.0, 102.0, 0.0],
-  [85.1, 108.2, 0.0],
-  [78.7, 113.1, 0.0],
-  [73.9, 119.5, 0.0],
-  [73.2, 127.4, 0.0],
-  [74.8, 135.3, 0.0],
-  [88.8, 172.9, 0.0],
-  [109.1, 207.4, 0.0],
-  [115.6, 215.0, 0.0],
-  [121.2, 220.7, 0.0],
-  [127.3, 226.0, 0.0],
-  [133.8, 230.7, 0.0],
-  [140.8, 234.7, 0.0],
-  [155.5, 241.0, 0.0],
-  [162.7, 244.6, 0.0],
-  [168.6, 250.0, 0.0],
-  [171.7, 257.3, 0.0],
-  [170.8, 265.2, 0.0],
-  [165.7, 271.3, 0.0],
-  [158.4, 274.6, 0.0],
-  [121.0, 281.9, 0.0],
-  [113.0, 282.5, 0.0],
-  [105.0, 282.1, 0.0],
-  [97.3, 279.9, 0.0],
-  [91.3, 274.7, 0.0],
-  [88.3, 267.3, 0.0],
-  [86.7, 259.4, 0.0],
-  [84.2, 251.8, 0.0],
-  [80.6, 244.6, 0.0],
-  [57.8, 211.6, 0.0],
-  [44.0, 187.2, 0.0],
-  [41.0, 179.7, 0.0],
-  [29.7, 141.2, 0.0],
-  [18.5, 102.6, 0.0],
-  [9.2, 63.6, 0.0],
-  [2.9, 23.9, 0.0]
+  [-4.1, -80.2, 0.0],
+  [-0.4, -120.1, 0.0],
+  [9.7, -158.9, 0.0],
+  [12.0, -166.6, 0.0],
+  [16.4, -192.4, 0.0],
+  [18.4, -200.1, 0.0],
+  [22.7, -206.8, 0.1],
+  [29.7, -210.5, 0.3],
+  [69.5, -216.2, 2.0],
+  [109.2, -222.2, 4.5],
+  [148.2, -231.6, 8.2],
+  [186.7, -243.1, 12.5],
+  [225.4, -253.8, 16.9],
+  [265.1, -259.5, 21.0],
+  [279.1, -261.1, 22.4],
+  [286.9, -262.6, 23.3],
+  [294.6, -265.1, 24.1],
+  [330.9, -282.1, 28.6],
+  [367.7, -298.2, 32.8],
+  [406.2, -309.4, 36.3],
+  [413.9, -311.9, 36.8],
+  [421.7, -313.7, 37.3],
+  [431.6, -312.4, 37.8],
+  [439.6, -312.7, 38.2],
+  [449.5, -314.3, 38.6],
+  [457.3, -316.1, 39.0],
+  [464.9, -318.7, 39.3],
+  [472.2, -322.0, 39.6],
+  [479.2, -326.0, 39.9],
+  [485.8, -330.6, 40.2],
+  [492.1, -335.6, 40.5],
+  [497.9, -341.1, 40.8],
+  [503.3, -347.1, 41.0],
+  [508.2, -353.5, 41.2],
+  [512.2, -360.4, 41.4],
+  [515.0, -367.9, 41.6],
+  [516.3, -375.8, 41.8],
+  [516.4, -383.8, 41.9],
+  [515.6, -391.8, 41.9],
+  [514.1, -399.7, 42.0],
+  [512.0, -407.5, 42.0],
+  [507.0, -420.6, 41.9],
+  [503.4, -427.8, 41.9],
+  [498.8, -434.3, 41.8],
+  [476.4, -454.5, 41.3],
+  [470.9, -460.3, 41.2],
+  [466.4, -467.0, 41.0],
+  [463.5, -474.4, 40.8],
+  [462.7, -482.4, 40.6],
+  [464.0, -490.3, 40.4],
+  [466.9, -497.8, 40.2],
+  [470.6, -504.9, 40.0],
+  [493.9, -537.6, 38.3],
+  [517.5, -570.1, 35.8],
+  [541.6, -602.2, 33.0],
+  [565.6, -634.4, 29.5],
+  [575.3, -647.2, 28.0],
+  [580.7, -653.2, 27.4],
+  [587.7, -656.9, 26.8],
+  [595.7, -656.5, 26.4],
+  [602.8, -653.0, 26.0],
+  [608.4, -647.3, 25.8],
+  [612.0, -640.1, 25.7],
+  [613.6, -632.3, 25.5],
+  [614.3, -624.3, 25.4],
+  [615.6, -616.4, 25.2],
+  [618.3, -608.8, 25.1],
+  [626.6, -595.1, 24.9],
+  [630.5, -588.0, 24.8],
+  [633.2, -580.5, 24.8],
+  [635.5, -570.7, 24.7],
+  [638.2, -563.2, 24.6],
+  [643.1, -556.9, 24.6],
+  [650.4, -553.9, 24.5],
+  [658.3, -555.2, 24.5],
+  [664.4, -560.3, 24.4],
+  [667.1, -567.7, 24.3],
+  [665.6, -575.5, 24.3],
+  [660.6, -581.7, 24.2],
+  [652.6, -587.9, 24.1],
+  [646.7, -593.3, 24.0],
+  [635.7, -607.6, 23.7],
+  [631.4, -614.3, 23.5],
+  [629.0, -621.9, 23.4],
+  [630.5, -629.7, 23.2],
+  [635.7, -635.7, 23.0],
+  [642.8, -639.4, 22.6],
+  [658.2, -644.2, 21.2],
+  [665.7, -647.0, 20.4],
+  [680.0, -654.3, 18.7],
+  [687.4, -657.3, 17.9],
+  [695.3, -659.0, 17.3],
+  [703.2, -658.6, 16.8],
+  [710.2, -654.7, 16.4],
+  [714.0, -647.8, 16.0],
+  [714.5, -639.8, 15.6],
+  [709.4, -600.0, 13.6],
+  [707.1, -559.9, 11.8],
+  [701.1, -520.2, 10.2],
+  [690.2, -481.6, 8.7],
+  [674.5, -444.7, 7.3],
+  [654.4, -410.0, 6.0],
+  [630.0, -378.1, 4.9],
+  [601.9, -349.4, 3.8],
+  [570.4, -324.5, 2.9],
+  [536.1, -303.8, 2.1],
+  [500.3, -285.5, 1.4],
+  [464.1, -268.3, 0.9],
+  [425.8, -256.2, 0.3],
+  [386.5, -248.2, 0.0],
+  [347.0, -241.0, 0.0],
+  [339.2, -238.9, 0.0],
+  [332.3, -234.9, 0.0],
+  [327.7, -228.4, 0.0],
+  [323.7, -221.4, 0.0],
+  [317.5, -216.5, 0.0],
+  [309.7, -215.0, 0.0],
+  [301.7, -216.0, 0.0],
+  [293.9, -217.8, 0.0],
+  [285.9, -218.8, 0.0],
+  [277.9, -218.6, 0.0],
+  [238.1, -213.3, 0.0],
+  [198.3, -207.9, 0.0],
+  [158.6, -202.3, 0.0],
+  [118.9, -196.2, 0.0],
+  [89.0, -192.3, 0.0],
+  [81.1, -190.7, 0.0],
+  [74.0, -187.1, 0.0],
+  [68.6, -181.2, 0.0],
+  [64.4, -174.4, 0.0],
+  [48.5, -137.6, 0.0],
+  [40.2, -98.4, 0.0],
+  [39.8, -68.3, 0.0],
+  [40.6, -60.3, 0.0],
+  [42.4, -52.5, 0.0],
+  [45.2, -45.0, 0.0],
+  [49.7, -38.3, 0.0],
+  [55.6, -32.9, 0.0],
+  [61.9, -28.0, 0.0],
+  [67.8, -22.5, 0.0],
+  [72.2, -15.8, 0.0],
+  [74.3, -8.1, 0.0],
+  [81.1, 31.5, 0.0],
+  [85.1, 53.2, 0.0],
+  [87.1, 61.0, 0.0],
+  [91.0, 68.0, 0.0],
+  [96.6, 73.7, 0.0],
+  [104.3, 80.2, 0.0],
+  [110.1, 85.8, 0.0],
+  [114.7, 92.3, 0.0],
+  [117.3, 99.9, 0.0],
+  [117.4, 107.9, 0.0],
+  [114.5, 115.3, 0.0],
+  [108.6, 120.7, 0.0],
+  [100.9, 122.5, 0.0],
+  [93.5, 119.7, 0.0],
+  [87.4, 114.5, 0.0],
+  [80.6, 107.1, 0.0],
+  [74.6, 101.8, 0.0],
+  [67.3, 98.6, 0.0],
+  [59.4, 99.8, 0.0],
+  [53.2, 104.8, 0.0],
+  [49.6, 111.9, 0.0],
+  [49.0, 119.9, 0.0],
+  [51.0, 127.6, 0.0],
+  [55.2, 134.4, 0.0],
+  [60.8, 140.2, 0.0],
+  [74.7, 151.7, 0.0],
+  [80.7, 157.0, 0.0],
+  [84.9, 163.8, 0.0],
+  [102.9, 199.7, 0.0],
+  [118.8, 220.3, 0.0],
+  [124.5, 226.0, 0.0],
+  [130.6, 231.2, 0.0],
+  [137.2, 235.8, 0.0],
+  [144.2, 239.7, 0.0],
+  [159.1, 245.8, 0.0],
+  [166.3, 249.2, 0.0],
+  [172.4, 254.4, 0.0],
+  [175.9, 261.5, 0.0],
+  [175.7, 269.5, 0.0],
+  [171.3, 276.1, 0.0],
+  [164.3, 279.9, 0.0],
+  [156.5, 281.8, 0.0],
+  [122.8, 287.6, 0.0],
+  [114.8, 288.1, 0.0],
+  [106.8, 287.8, 0.0],
+  [99.1, 285.5, 0.0],
+  [93.1, 280.3, 0.0],
+  [90.1, 272.9, 0.0],
+  [88.5, 265.1, 0.0],
+  [86.2, 257.4, 0.0],
+  [82.7, 250.2, 0.0],
+  [78.2, 243.5, 0.0],
+  [55.5, 210.4, 0.0],
+  [44.9, 191.1, 0.0],
+  [41.9, 183.6, 0.0],
+  [30.6, 145.1, 0.0],
+  [19.4, 106.5, 0.0],
+  [9.9, 67.5, 0.0],
+  [3.4, 27.9, 0.0]
 ];
 
 var MONACO_CORNERS = [
   ['SAINTE DEVOTE', 8],
-  ['BEAU RIVAGE', 17],
-  ['MASSENET', 23],
-  ['CASINO SQUARE', 44],
-  ['MIRABEAU', 60],
-  ['FAIRMONT HAIRPIN', 76],
-  ['PORTIER', 95],
-  ['THE TUNNEL', 102],
-  ['NOUVELLE CHICANE', 131],
-  ['TABAC', 157],
-  ['SWIMMING POOL', 166],
-  ['LA RASCASSE', 191],
-  ['ANTHONY NOGHES', 198]
+  ['BEAU RIVAGE', 16],
+  ['MASSENET', 21],
+  ['CASINO SQUARE', 43],
+  ['MIRABEAU', 58],
+  ['FAIRMONT HAIRPIN', 73],
+  ['PORTIER', 91],
+  ['THE TUNNEL', 101],
+  ['NOUVELLE CHICANE', 121],
+  ['TABAC', 134],
+  ['SWIMMING POOL', 149],
+  ['LA RASCASSE', 183],
+  ['ANTHONY NOGHES', 190]
 ];
 
 /* LAS VEGAS. A stylised version of the street circuit round the Strip:
@@ -509,7 +502,8 @@ var TRACKS = [
     blurb: 'MONTE CARLO STREETS',
     laps: 3,
     halfW: 5.5,          /* Tight street track */
-    runoff: 4.5,         /* Armco barriers right against the track */
+    runoff: 1.5,         /* Armco barriers right against the track; any wider and the
+                            two legs of the hairpin, 14 m apart, overlap */
     /* No times posted until supabase/migrations/0018_seed_monaco_v2_track.sql
        has been run and read back (see Las Vegas below for the pattern). */
     board: false,
@@ -522,8 +516,10 @@ var TRACKS = [
        over less road here, and the slowest target is lower. Other circuits
        keep the defaults, and their lap times do not move. */
     curvSmooth: [3, 2],
+    bankSmooth: [3, 2],
     vMin: 8,
     startAtFirstPoint: true,   /* the real start line, from OpenStreetMap */
+    skirtClip: true,     /* pavement stops short of the other roads: see trackSkirt */
     music: 'monaco',
     control: MONACO_CONTROL,
     corners: MONACO_CORNERS
@@ -722,7 +718,10 @@ function Track(def) {
      Getting this backwards banks every corner off-camber. It hides at
      Silverstone's 2.6 degrees and is unmissable at Indy's 9.2. */
   for (i = 0; i < this.n; i++) bankRaw[i] = clamp(-this.curv[i] * bankGain, -bankMax, bankMax);
-  this.bank = smoothLoop(bankRaw, 11, 2);
+  /* over the same short reach as the curvature where a circuit asks for it
+     (Monaco), or the bank lags its quick bends and leans the wrong way */
+  var bs = def.bankSmooth || [11, 2];
+  this.bank = smoothLoop(bankRaw, bs[0], bs[1]);
 
   this.buildRacingLine();
   this.buildSpeedProfile();
@@ -1023,6 +1022,76 @@ function triNormal(a, b, c) {
 var _v = [];
 function vec(x, y, z) { return new THREE.Vector3(x, y, z); }
 
+/* How far the pavement beside the road may reach on each side, in metres past
+   the barrier: skirt[0] is the -lat side, skirt[1] the +lat side. Only for a
+   circuit with def.skirtClip (Monaco); every other circuit keeps the full
+   VERGE everywhere and builds exactly as before.
+
+   Monaco folds back on itself: from Sainte Devote the climb runs within 14 m
+   of the harbour road, up to 41 m above it, and VERGE (46 m) of pavement on
+   each side cut through the other road and its pavement. So the pavement
+   stops where it comes nearer another part of the circuit than its own road,
+   where it would cross the centre of a tight bend (and fold over itself),
+   and at the water. A retaining wall drops from its edge to the town below
+   (buildTrackMeshes), as on the real hill. */
+function trackSkirt(track) {
+  if (track.skirt) return track.skirt;
+  var n = track.n, i, s, out = [new Float32Array(n), new Float32Array(n)];
+  var monaco = track.id === 'monaco-gp-v2';
+  for (i = 0; i < n; i++) {
+    var p = track.p[i], l = track.lat[i];
+    /* the side the bend turns to, and its radius */
+    var pa = track.p[(i + n - 3) % n], pb = track.p[(i + 3) % n];
+    var bendSide = ((pa.x + pb.x) * 0.5 - p.x) * l.x + ((pa.z + pb.z) * 0.5 - p.z) * l.z > 0 ? 1 : 0;
+    var k = Math.abs(track.curv[i]);
+    for (s = 0; s < 2; s++) {
+      var sg = s ? 1 : -1, w = VERGE;
+      if (s === bendSide && k > 1e-6) w = Math.min(w, Math.max(0, 0.85 / k - WALL_HALF));
+      for (var off = WALL_HALF + 2; off <= WALL_HALF + w; off += 2) {
+        var qx = p.x + l.x * sg * off, qz = p.z + l.z * sg * off;
+        if (monaco && monacoInWater(qx, qz)) { w = off - 2 - WALL_HALF; break; }
+        var own = off * off, other = Infinity;
+        for (var j = 0; j < n; j++) {
+          var dj = Math.abs(j - i); if (dj > n / 2) dj = n - dj;
+          if (dj <= 12) continue;
+          var dx = track.p[j].x - qx, dz = track.p[j].z - qz, d2 = dx * dx + dz * dz;
+          if (d2 < other) other = d2;
+        }
+        if (other < own) { w = off - 2 - WALL_HALF; break; }
+      }
+      out[s][i] = Math.max(0, w);
+    }
+  }
+  /* no spikes: each width is the least of its neighbours' */
+  var sm = [new Float32Array(n), new Float32Array(n)];
+  for (s = 0; s < 2; s++) for (i = 0; i < n; i++) {
+    var m = Infinity;
+    for (var d = -2; d <= 2; d++) m = Math.min(m, out[s][(i + d + n) % n]);
+    sm[s][i] = m;
+  }
+  track.skirt = sm;
+  return sm;
+}
+
+/* A strip whose outer edge is not the same at its two ends. */
+function pushStripW(rb, track, i, i2, offA0, offB0, offA1, offB1, dy, v0, v1, color) {
+  var a0 = edgeY(track, i, offA0, dy), b0 = edgeY(track, i, offB0, dy);
+  var a1 = edgeY(track, i2, offA1, dy), b1 = edgeY(track, i2, offB1, dy);
+  rb.quad(a0, a1, b1, b0, [[0, v0], [0, v1], [1, v1], [1, v0]], color);
+}
+
+/* A retaining wall from the pavement's edge down to the town ground (-10 m,
+   the city ground plane in buildScenery), facing away from the road. */
+var RETAIN_C = srgb(0x9a8f84);
+function pushRetain(rb, track, i, i2, off0, off1, v0, v1) {
+  var t0 = edgeY(track, i, off0, -0.55), t1 = edgeY(track, i2, off1, -0.55);
+  if (t0.y < -9.7 && t1.y < -9.7) return;
+  var b0 = t0.clone(), b1 = t1.clone(); b0.y = -10; b1.y = -10;
+  var h0 = (t0.y + 10) * 0.35, h1 = (t1.y + 10) * 0.35;
+  if (off0 > 0) rb.quad(b1, b0, t0, t1, [[1, v1 + h1], [0, v0 + h0], [0, v0], [1, v1]], RETAIN_C);
+  else rb.quad(b0, b1, t1, t0, [[0, v0 + h0], [1, v1 + h1], [1, v1], [0, v0]], RETAIN_C);
+}
+
 function buildTrackMeshes(track, scene) {
   var n = track.n, i, j;
   var road = new RibbonBuilder();
@@ -1066,7 +1135,16 @@ function buildTrackMeshes(track, scene) {
     pushStrip(runoff, track, i, i2, -WALL_HALF, -HALF_W, -0.05, v0, v1, COL.runoff);
 
     /* grass or city street pavement skirt */
-    if (track.id === 'monaco-gp-v2' || track.def.city) {
+    if (track.def.skirtClip) {
+      var cityPave = (i % 2 === 0) ? srgb(0xc4ab97) : srgb(0xb39c89);
+      var sk = trackSkirt(track);
+      var wL0 = WALL_HALF + sk[0][i], wL1 = WALL_HALF + sk[0][i2];
+      var wR0 = WALL_HALF + sk[1][i], wR1 = WALL_HALF + sk[1][i2];
+      pushStripW(grass, track, i, i2, WALL_HALF, wR0, WALL_HALF, wR1, -0.55, v0 * 0.35, v1 * 0.35, cityPave);
+      pushStripW(grass, track, i, i2, -wL0, -WALL_HALF, -wL1, -WALL_HALF, -0.55, v0 * 0.35, v1 * 0.35, cityPave);
+      pushRetain(grass, track, i, i2, wR0, wR1, v0 * 0.35, v1 * 0.35);
+      pushRetain(grass, track, i, i2, -wL0, -wL1, v0 * 0.35, v1 * 0.35);
+    } else if (track.id === 'monaco-gp-v2' || track.def.city) {
       var cityPavement = (i % 2 === 0) ? srgb(0xc4ab97) : srgb(0xb39c89);
       pushStrip(grass, track, i, i2, WALL_HALF, WALL_HALF + VERGE, -0.55, v0 * 0.35, v1 * 0.35, cityPavement);
       pushStrip(grass, track, i, i2, -(WALL_HALF + VERGE), -WALL_HALF, -0.55, v0 * 0.35, v1 * 0.35, cityPavement);
@@ -1483,6 +1561,9 @@ function buildScenery(track, scene) {
 
         track.frame(x, z, null, treeProbe);
         if (Math.abs(treeProbe.lateral) < WALL_HALF + 6) continue;
+        /* not past the pavement's edge where it stops short (trackSkirt) */
+        if (track.def.skirtClip &&
+            Math.abs(treeProbe.lateral) > WALL_HALF + trackSkirt(track)[treeProbe.lateral > 0 ? 1 : 0][treeProbe.i] - 2) continue;
 
         var vergeEdge = WALL_HALF + VERGE;
         var y = groundY(track, treeProbe.i, clamp(treeProbe.lateral, -vergeEdge, vergeEdge)) - 0.6;
@@ -2145,7 +2226,14 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
       }
       if (hitsTrack) continue;
 
-      var bGeo = new THREE.BoxGeometry(bWidth, bHeight, bDepth);
+      /* Where the pavement stops short (trackSkirt), a building past its edge
+         rises from the town ground below the retaining wall instead of
+         hanging in the air at the road's height. Its roof stays where it was. */
+      var bBase = bp.y - 0.5;
+      if (track.def.skirtClip &&
+          bDist + Math.max(bWidth, bDepth) / 2 > WALL_HALF + trackSkirt(track)[bSide > 0 ? 1 : 0][bi]) bBase = -10;
+      var bTall = bp.y - 0.5 + bHeight - bBase;
+      var bGeo = new THREE.BoxGeometry(bWidth, bTall, bDepth);
       var pos = bGeo.attributes.position;
       var uv = bGeo.attributes.uv;
       for (var i = 0; i < uv.count; i++) {
@@ -2162,7 +2250,7 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
         }
       }
       var bMesh = new THREE.Mesh(bGeo, mats[(bi / step) % mats.length]);
-      bMesh.position.set(bx, bp.y + bHeight / 2 - 0.5, bz);
+      bMesh.position.set(bx, bBase + bTall / 2, bz);
       bMesh.rotation.y = bYaw; bMesh.castShadow = true; bMesh.receiveShadow = true;
       scene.add(bMesh);
     }
