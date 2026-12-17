@@ -1047,7 +1047,11 @@ function trackSkirt(track) {
     for (s = 0; s < 2; s++) {
       var sg = s ? 1 : -1, w = VERGE;
       if (s === bendSide && k > 1e-6) w = Math.min(w, Math.max(0, 0.85 / k - WALL_HALF));
-      for (var off = WALL_HALF + 2; off <= WALL_HALF + w; off += 2) {
+      /* 0.5 m steps, not 2 m: where two roads come close the pavement
+         stops halfway between them, and stopping a 2 m step short on each
+         side left a trench between the two pavements down to the town
+         ground, metres below (beside Monaco's start straight). */
+      for (var off = WALL_HALF + 0.5; off <= WALL_HALF + w; off += 0.5) {
         var qx = p.x + l.x * sg * off, qz = p.z + l.z * sg * off;
         if (monaco && monacoInWater(qx, qz)) { w = off - 2 - WALL_HALF; break; }
         var own = off * off, other = Infinity;
@@ -1057,7 +1061,7 @@ function trackSkirt(track) {
           var dx = track.p[j].x - qx, dz = track.p[j].z - qz, d2 = dx * dx + dz * dz;
           if (d2 < other) other = d2;
         }
-        if (other < own) { w = off - 2 - WALL_HALF; break; }
+        if (other < own) { w = off - 0.5 - WALL_HALF; break; }
       }
       out[s][i] = Math.max(0, w);
     }
@@ -2091,9 +2095,14 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
 
   var casSignTex = texFromCanvas(makeSignTex('CASINO DE MONTE-CARLO', '#ff8000', '#1c1b22', '#ffffff'), 1, 1, true);
   var casSign = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.2), new THREE.MeshBasicMaterial({ map: casSignTex, side: THREE.DoubleSide }));
-  var signX = casP.x + casL.x * (WALL_HALF + 9);
-  var signZ = casP.z + casL.z * (WALL_HALF + 9);
-  casSign.position.set(signX, casP.y + 5.5, signZ);
+  /* on the casino's own wall, the end facing the track (its 40 m axis is
+     the sign's facing), not a bare panel standing in the air 9 m behind
+     the barrier */
+  var tdx = casP.x - casX, tdz = casP.z - casZ, tdl = Math.sqrt(tdx * tdx + tdz * tdz) || 1;
+  var fnx = -dcos(casYaw), fnz = dsin(casYaw);
+  if (fnx * tdx + fnz * tdz < 0) { fnx = -fnx; fnz = -fnz; }
+  var signX = casX + fnx * 20.15, signZ = casZ + fnz * 20.15;
+  casSign.position.set(signX, casP.y + 12, signZ);
   casSign.rotation.y = casYaw - Math.PI / 2;
   casinoGroup.add(casSign);
 
