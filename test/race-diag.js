@@ -277,7 +277,7 @@ function runRace(trackId) {
   while (g.state !== STATE.FINISHED && ticks < TICK_CAP) {
     tick(g, STEP);
     ticks++;
-    if (g.state === STATE.RACING) for (const v of g.cars) {
+    if (g.state === STATE.RACING) for (const v of g.cars) { if (v.finished) continue;   /* a finished car coasts to a stop; not a fault */
       const b = Math.floor(v.frameIdx / 10);
       if (v.offTrack) diag.off[b] = (diag.off[b] || 0) + STEP;
       if (v.vFwd < 6) diag.slow[b] = (diag.slow[b] || 0) + STEP;

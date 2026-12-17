@@ -793,6 +793,8 @@ var GRIP_DF = 0.009;
 var GRIP_MAX = 46.0;
 var GRIP_SAFETY = 0.90;
 
+var STEER_MARGIN = 0.8;   /* turn no tighter than 80% of the bend's radius */
+
 function latCapacity(v) {
   var c = GRIP_BASE + v * v * GRIP_DF;
   return c < GRIP_MAX ? c : GRIP_MAX;
@@ -812,6 +814,13 @@ Track.prototype.buildSpeedProfile = function () {
     var denom = k - GRIP_DF;
     if (denom > 1e-4) lim = Math.min(lim, Math.sqrt(GRIP_BASE / denom));
     v[i] = clamp(lim * GRIP_SAFETY, vMin, VMAX);
+    /* The steering limit. Lock falls away with speed (Vehicle.step), so a
+       tight enough bend cannot be turned at a speed the tyres would hold.
+       Only Monaco's hairpins come near it; on the other circuits this cap is
+       far above the grip one and changes nothing. STEER_MARGIN leaves room for
+       the AI's own tracking error. */
+    var rNeed = STEER_MARGIN / k;
+    while (v[i] > vMin && WHEELBASE / dtan(0.60 / (1 + v[i] * 0.052)) > rNeed) v[i] -= 0.25;
   }
   for (pass = 0; pass < 3; pass++) {
     for (i = n - 1; i >= 0; i--) {

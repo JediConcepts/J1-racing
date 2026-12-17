@@ -623,6 +623,7 @@ function AIDriver(vehicle, track, skill, seed) {
 }
 
 var _aiTarget = new THREE.Vector3();
+var HAIRPIN_R = 28;   /* metres; see the lookahead in AIDriver.update */
 
 AIDriver.prototype.update = function (dt, cars, time) {
   var v = this.v, t = this.track, n = t.n;
@@ -633,6 +634,24 @@ AIDriver.prototype.update = function (dt, cars, time) {
      Tuned by measuring off-track time over a full race. */
   var lookM = clamp(11 + v.vFwd * 0.82, 13, 58);
   var ahead = Math.max(2, Math.round(lookM / t.ds));
+
+  /* A hairpin is shorter than the lookahead: a point 35 m on is already
+     round the far side, and aiming at it cuts the bend and then runs out of
+     lock on the exit. So in a bend tighter than HAIRPIN_R the aim point is
+     drawn in to about the bend's own radius, and the car holds the speed the
+     profile gives where it is now, not where it will be. No bend on the other
+     circuits is that tight (the next tightest is 33 m, at Brands Hatch), so
+     they never take this branch. */
+  var kMax = 0;
+  for (var j = 0; j <= ahead; j++) {
+    var kj = Math.abs(t.curv[(i + j) % n]);
+    if (kj > kMax) kMax = kj;
+  }
+  var tight = kMax > 1 / HAIRPIN_R;
+  if (tight) {
+    lookM = Math.min(lookM, 6 + 0.9 / kMax);
+    ahead = Math.max(2, Math.round(lookM / t.ds));
+  }
   var ti = (i + ahead) % n;
 
   /* lateral avoidance: ease off the line when someone is right there */
@@ -660,7 +679,7 @@ AIDriver.prototype.update = function (dt, cars, time) {
 
   /* speed target from the precomputed racing-line profile */
   var si = (i + Math.max(2, Math.round(18 / t.ds))) % n;
-  var vt = t.vTarget[si] * this.skill;
+  var vt = (tight ? Math.min(t.vTarget[si], t.vTarget[i]) : t.vTarget[si]) * this.skill;
   if (v.offTrack) vt *= 0.62;
 
   var err2 = vt - v.vFwd;
