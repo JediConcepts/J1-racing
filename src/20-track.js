@@ -1698,16 +1698,29 @@ var BLEND_MULTIPLY = { blending: 5, blendEquation: 100, blendSrc: 200, blendDst:
    metres (x, z). It follows the real shore: the harbour lies against the
    Swimming Pool, the quay from the Nouvelle Chicane to Tabac, and La
    Rascasse, and the open sea runs along the outside of the tunnel. The shore
-   points were laid from the track (each a few metres past the barrier on the
-   water side) and checked so that no part of the road is nearer the water
-   than 18 m. They belong to this layout: if the circuit moves, lay them
+   points were laid from the track, 22 m out on the water side every fifth
+   sample from the tunnel to La Rascasse (none inside the Swimming Pool's S,
+   where that line crosses itself), and checked so that no part of the road
+   is nearer the water than 15 m. They belong to this layout: if the circuit moves, lay them
    again. The last four points are far out to sea and close the outline. */
 var MONACO_WATER = [
-  [739.3, -620.8], [732.4, -538], [676.6, -382.4], [554.7, -270.6], [463.9, -234.3],
-  [372, -212], [366, -156], [272, -150], [256, -180], [179, -177.4], [102.6, -166.4],
-  [73.6, -136.8], [62.9, -70.6], [97.5, -16.9], [107.6, 40.2], [117.9, 106.2],
-  [98.9, 124.5], [132.2, 194.6], [198.9, 250.7],
-  [330, 330], [1300, 330], [1300, -700], [760, -700]
+  [719.8, -675], [736.6, -643.2], [734.2, -619.5], [731.6, -601.2], [730.5, -584.9],
+  [729.7, -565.9], [727.7, -546.3], [724.8, -526.8], [720.7, -507.3], [715.5, -488.2],
+  [709.2, -469.4], [701.8, -451.1], [693.3, -433.2], [683.9, -415.8], [673.5, -399],
+  [662, -382.8], [649.7, -367.3], [636.6, -352.6], [622.6, -338.6], [607.8, -325.4],
+  [592.2, -313.1], [575.8, -301.7], [559.1, -291.5], [542.4, -282.2], [525.4, -273.3],
+  [508.8, -265.1], [492, -256.7], [473.6, -248.4], [454.7, -241.6], [435.9, -236.1],
+  [416.6, -231.5], [398.4, -228.1], [380.3, -224.7], [360.4, -221.2], [348.7, -219],
+  [346.2, -216.4], [314.3, -193.3], [290.9, -196], [280.5, -196.7], [264.6, -194.8],
+  [241.9, -191.6], [223.7, -189.2], [205.6, -186.7], [187.3, -184.2], [169.1, -181.6],
+  [151, -178.9], [132.5, -176], [112.6, -173.2], [95.8, -171.1], [89, -170.8],
+  [84, -164.4], [77.1, -150.1], [70, -132.5], [65.5, -116.4], [62.6, -100.1],
+  [61.4, -83.3], [61.8, -67.8], [64, -57], [68.7, -50.6], [87, -33.6],
+  [96.7, -8.1], [100.1, 11.8], [103.1, 29.6], [106.4, 47.8], [107.5, 53.4],
+  [119.6, 64.4], [136.9, 88.5], [134.3, 124.9], [110.7, 166.5], [120.7, 186.7],
+  [128.1, 197.2], [137.8, 208.4], [148.9, 217.1], [163.1, 223.7], [187.2, 238.1],
+  [195.5, 279.1], [166.3, 302.2], [330, 330], [1300, 330], [1300, -760],
+  [760, -760]
 ];
 
 /* Whether (x, z) is in Monaco's water, and how far it is from the shore. */
