@@ -2618,12 +2618,16 @@ Game.prototype.tick = function (dt) {
    have, and Retro and Modern draw what the live game draws, on the title as
    in a race: so it is taken up only while the sky is the physical one
    (resetRace), a change of tier while it runs ends it (tickDemo), and the
-   bench never runs it (bench). */
+   bench never runs it (bench).
+
+   MONACO WAS REDRAWN from the real circuit (monaco-gp-v2), and the road
+   out of the harbour, the towers and the water all moved, so the gap the
+   shot was found through is gone. Until the shot is found again by looking,
+   Monaco has no entry and its title opens on the TV cameras, as every other
+   circuit's does. The old entry, for the old layout, was:
+     car: 0, azimuth: 322, back: 15, side: 9, up: 3.6, turn: 14, tilt: 0,
+     fov: 52, hold: 4.6, tall: { back: 20, turn: 11, tilt: -3, fov: 68 } */
 var TITLE_OPENING = {
-  'monaco-gp-v2': {
-    car: 0, azimuth: 322, back: 15, side: 9, up: 3.6, turn: 14, tilt: 0, fov: 52, hold: 4.6,
-    tall: { back: 20, turn: 11, tilt: -3, fov: 68 }
-  }
 };
 
 /* Attract mode: a full field racing under AI, cut between TV cameras.

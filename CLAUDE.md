@@ -187,6 +187,8 @@ One dependency is on the scenery, not the engine: `TITLE_OPENING` in
 `src/40-game.js` places Monaco's opening camera to see the dusk sun through a
 gap between two towers. Move the sun (`TIME_OF_DAY_AT` in `src/32-sky.js`) or
 those buildings and the camera must be found again by looking.
+Since Monaco was redrawn from the real circuit (`monaco-gp-v2`) the entry is
+empty, so the title opens on the TV cameras until the shot is found again.
 
 So after ANY change to `vendor/three.bundle.js`, a new release or only a new
 name in the entry, run all three of these before it is committed:

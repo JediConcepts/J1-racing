@@ -1474,12 +1474,12 @@ function buildScenery(track, scene) {
     for (i = 0; i < n; i += 2) {
       for (var side2 = -1; side2 <= 1; side2 += 2) {
         if (rnd() > 0.55) continue;
-        if (track.id === 'monaco-gp-v2' && i > 540 && i < 880 && side2 === 1) continue; /* harbour */
         if (track.def.standRing && side2 > 0) continue;
         var d = WALL_HALF + (track.def.standRing ? 56 : 20) + rnd() * 90;
         var tp = track.p[i], tl = track.lat[i];
         var x = tp.x + tl.x * side2 * d + (rnd() - 0.5) * 14;
         var z = tp.z + tl.z * side2 * d + (rnd() - 0.5) * 14;
+        if (track.id === 'monaco-gp-v2' && (monacoInWater(x, z) || monacoShoreDist(x, z) < 8)) continue; /* harbour */
 
         track.frame(x, z, null, treeProbe);
         if (Math.abs(treeProbe.lateral) < WALL_HALF + 6) continue;
@@ -1612,6 +1612,75 @@ var MONACO_PHYSICAL = {
    again, which is a step with checks of its own. The numbers are the same in
    r128 and in 0.187. An engine update has to look at them. */
 var BLEND_MULTIPLY = { blending: 5, blendEquation: 100, blendSrc: 200, blendDst: 202 };
+
+/* Monaco's water: Port Hercule and the sea beyond it, as one outline in world
+   metres (x, z). It follows the real shore: the harbour lies against the
+   Swimming Pool, the quay from the Nouvelle Chicane to Tabac, and La
+   Rascasse, and the open sea runs along the outside of the tunnel. The shore
+   points were laid from the track (each a few metres past the barrier on the
+   water side) and checked so that no part of the road is nearer the water
+   than 18 m. They belong to this layout: if the circuit moves, lay them
+   again. The last four points are far out to sea and close the outline. */
+var MONACO_WATER = [
+  [739.3, -620.8], [732.4, -538], [676.6, -382.4], [554.7, -270.6], [463.9, -234.3],
+  [372, -212], [366, -156], [272, -150], [256, -180], [179, -177.4], [102.6, -166.4],
+  [73.6, -136.8], [62.9, -70.6], [97.5, -16.9], [107.6, 40.2], [117.9, 106.2],
+  [98.9, 124.5], [132.2, 194.6], [198.9, 250.7],
+  [330, 330], [1300, 330], [1300, -700], [760, -700]
+];
+
+/* Whether (x, z) is in Monaco's water, and how far it is from the shore. */
+function monacoInWater(x, z) {
+  var P = MONACO_WATER, inside = false;
+  for (var a = 0, b = P.length - 1; a < P.length; b = a++) {
+    var xa = P[a][0], za = P[a][1], xb = P[b][0], zb = P[b][1];
+    if ((za > z) !== (zb > z) && x < (xb - xa) * (z - za) / (zb - za) + xa) inside = !inside;
+  }
+  return inside;
+}
+function monacoShoreDist(x, z) {
+  var P = MONACO_WATER, best = Infinity;
+  for (var a = 0, b = P.length - 1; a < P.length; b = a++) {
+    var x1 = P[b][0], z1 = P[b][1], dx = P[a][0] - x1, dz = P[a][1] - z1;
+    var u = clamp(((x - x1) * dx + (z - z1) * dz) / (dx * dx + dz * dz), 0, 1);
+    var ex = x - x1 - u * dx, ez = z - z1 - u * dz;
+    best = Math.min(best, Math.sqrt(ex * ex + ez * ez));
+  }
+  return best;
+}
+
+/* Triangles for a simple polygon in the ground plane, by clipping ears, each
+   wound to face up. The engine bundle carries no ShapeGeometry, and the
+   water's outline is not star shaped, so a fan from one point will not do. */
+function groundPolygonTriangles(P) {
+  var idx = [], i, out = [];
+  for (i = 0; i < P.length; i++) idx.push(i);
+  function cross(a, b, c) { return (P[b][1] - P[a][1]) * (P[c][0] - P[a][0]) - (P[b][0] - P[a][0]) * (P[c][1] - P[a][1]); }
+  var area = 0;
+  for (i = 0; i < P.length; i++) area += cross(0, i, (i + 1) % P.length);
+  var turn = area > 0 ? 1 : -1;
+  function inTri(p, a, b, c) {
+    return cross(a, b, p) * turn >= 0 && cross(b, c, p) * turn >= 0 && cross(c, a, p) * turn >= 0;
+  }
+  var guard = 0;
+  while (idx.length > 3 && guard++ < 10000) {
+    for (i = 0; i < idx.length; i++) {
+      var a = idx[(i + idx.length - 1) % idx.length], b = idx[i], c = idx[(i + 1) % idx.length];
+      if (cross(a, b, c) * turn <= 0) continue;
+      var ear = true;
+      for (var j = 0; j < idx.length && ear; j++) {
+        var q = idx[j];
+        if (q !== a && q !== b && q !== c && inTri(q, a, b, c)) ear = false;
+      }
+      if (!ear) continue;
+      out.push(turn > 0 ? [a, b, c] : [a, c, b]);
+      idx.splice(i, 1);
+      break;
+    }
+  }
+  out.push(turn > 0 ? [idx[0], idx[1], idx[2]] : [idx[0], idx[2], idx[1]]);
+  return out;
+}
 
 
 function buildMonacoTunnelAndUrbanScenery(track, scene) {
@@ -1790,7 +1859,7 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
 
   var hotelMat = new THREE.MeshStandardMaterial({ color: srgb(0xdedad4), roughness: 0.8 });
   var hotel = new THREE.Mesh(new THREE.BoxGeometry(40, 16, 50), hotelMat);
-  hotel.position.set(midP.x + midL.x * 28, midP.y + 14, midP.z + midL.z * 28);
+  hotel.position.set(midP.x + midL.x * 18, midP.y + 14, midP.z + midL.z * 18);   /* its sea face on the shore */
   hotel.rotation.y = midYaw;
   hotel.castShadow = true; hotel.receiveShadow = true; scene.add(hotel);
 
@@ -1826,39 +1895,15 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
 
   casinoGroup.traverse(function(c) { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); scene.add(casinoGroup);
 
-  /* Harbour Mediterranean Sea & Superyachts */
-    var seaGeo = new THREE.BufferGeometry();
+  /* Harbour, Mediterranean Sea and superyachts. The water is MONACO_WATER. */
+  var seaGeo = new THREE.BufferGeometry();
   var seaVerts = [];
-  var cx = 1200, cz = 100;
-  var coastPts = [
-    [420, -300],
-    [420, -240],
-    [550, -120],
-    [490, 20],
-    [410, 120],
-    [310, 240],
-    [230, 340],
-    [270, 440],
-    [340, 490],
-    [1200, 490],
-    [1200, -300],
-    [420, -300]
-  ];
-  for (var ci = 0; ci < coastPts.length - 1; ci++) {
-    seaVerts.push(cx, 0, cz);
-    // Note: winding order must be counter-clockwise for the face to point UP (+Y)
-    // Wait: if cx,cz is East, and we iterate North to South (or South to North)
-    // Coast points are ordered from Z=-300 (North) to Z=500 (South).
-    // Center is at X=1200 (East).
-    // So triangle is (1200, 100), (coast_i), (coast_i+1)
-    // i is North, i+1 is South.
-    // E.g. (1200, 0), (0, -100), (0, 100) -> 1200 to 0 to 0 -> CCW? 
-    // Wait. Top view (+X right, +Z down).
-    // 1200,100 is Right. 0,-100 is Top-Left. 0,100 is Bottom-Left.
-    // Right -> Top-Left -> Bottom-Left -> Right is CCW.
-    // Yes, this winding is correct for +Y normal.
-    seaVerts.push(coastPts[ci][0], 0, coastPts[ci][1]);
-    seaVerts.push(coastPts[ci+1][0], 0, coastPts[ci+1][1]);
+  var seaTris = groundPolygonTriangles(MONACO_WATER);
+  for (var ci = 0; ci < seaTris.length; ci++) {
+    for (var cv = 0; cv < 3; cv++) {
+      var wp = MONACO_WATER[seaTris[ci][cv]];
+      seaVerts.push(wp[0], 0, wp[1]);
+    }
   }
   seaGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(seaVerts), 3));
   seaGeo.computeVertexNormals();
@@ -1885,7 +1930,9 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
      and the worst still of the set falls from 4.556 to 3.255. */
   var seaMat = new THREE.MeshStandardMaterial({ color: srgb(0x005f73), roughness: 0.25, metalness: 0.6, envMapIntensity: 1.15 });
   var sea = new THREE.Mesh(seaGeo, seaMat);
-  var harbourY = track.p[700].y; // use track elevation at the harbour
+  /* the water lies just under the lowest road, which is the harbour front */
+  var harbourY = Infinity;
+  for (var hi = 0; hi < n; hi++) harbourY = Math.min(harbourY, track.p[hi].y);
   sea.position.set(0, harbourY - 0.4, 0);
   sea.receiveShadow = true; scene.add(sea);
   track.sea = sea;
@@ -1901,30 +1948,15 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
     var yachtPositions = [];
   var placedBoats = 0;
   var attempts = 0;
-  while (placedBoats < 120 && attempts < 1000) {
+  while (placedBoats < 120 && attempts < 3000) {
     attempts++;
-    var bx = 280 + rnd() * 600; // 280 to 880
-    var bz = -250 + rnd() * 700; // -250 to 450
-    
-    var coastX = 0;
-    if (bz < -120) {
-      coastX = 420 + ((bz - -240) / 120) * (550 - 420);
-    } else if (bz < 20) {
-      coastX = 550 + ((bz - -120) / 140) * (490 - 550);
-    } else if (bz < 120) {
-      coastX = 490 + ((bz - 20) / 100) * (410 - 490);
-    } else if (bz < 240) {
-      coastX = 410 + ((bz - 120) / 120) * (310 - 410);
-    } else if (bz < 340) {
-      coastX = 310 + ((bz - 240) / 100) * (230 - 310);
-    } else if (bz < 440) {
-      coastX = 230 + ((bz - 340) / 100) * (270 - 230);
-    } else {
-      coastX = 270 + ((bz - 440) / 50) * (340 - 270);
-    }
-    
-    if (bx < coastX + 25) continue; // Skip if on land or too close to coast
-    
+    /* the first half in Port Hercule, which is packed, the rest anywhere on
+       the water near the circuit; all clear of the shore */
+    var inPort = placedBoats < 60;
+    var bx = inPort ? 60 + rnd() * 320 : 60 + rnd() * 760;
+    var bz = inPort ? -215 + rnd() * 545 : -660 + rnd() * 990;
+    if (!monacoInWater(bx, bz) || monacoShoreDist(bx, bz) < 25) continue;
+
     yachtPositions.push({
       x: bx,
       z: bz,
@@ -2069,16 +2101,12 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
   var step = 6;
   for (var bi = 0; bi < n; bi += step) {
     if (bi >= tunnelStart - 25 && bi <= tunnelEnd + 25) continue;
-    /* Strictly keep start/finish straight, Sainte Devote hill / Turn 1 (0-220), and La Rascasse / Anthony Noghes / Pit exit (640-n) 100% open */
-    
 
     var bp = track.p[bi], bl = track.lat[bi], bf = track.fwd[bi];
     var bYaw = datan2(bf.x, bf.z);
     var cosY = dcos(bYaw), sinY = dsin(bYaw);
 
     for (var bSide = -1; bSide <= 1; bSide += 2) {
-      if (bi > 540 && bi < 880 && bSide === 1) continue; /* Keep harbour side clear for superyachts */
-
       var bDist = track.id === 'monaco-gp-v2' ? WALL_HALF + 15 + (bi % 4) * 5 : WALL_HALF + 30 + (bi % 3) * 6;
       var bx = bp.x + bl.x * bSide * bDist;
       var bz = bp.z + bl.z * bSide * bDist;
@@ -2086,6 +2114,8 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
       var bHeight = 16 + (bi % 5) * 8;
       var bWidth = 16 + (bi % 2) * 6;
       var bDepth = 14;
+      /* no building in the harbour or the sea, nor standing on the quay's edge */
+      if (monacoInWater(bx, bz) || monacoShoreDist(bx, bz) < bWidth / 2 + 6) continue;
 
       /* Dense rotated 2D footprint grid check against ALL track sample points across the ENTIRE circuit */
       var marginW = bWidth / 2 + 5;
