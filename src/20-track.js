@@ -2646,9 +2646,19 @@ function buildMonacoStreetscape(track, scene, tunS, tunE, plan) {
       if (sk >= 4 && k % Math.max(1, Math.round(12 / ds)) === 0 && rnd() < 0.55) {
         var po = WALL_HALF + 1.6 + rnd() * 1.2;
         var ppx = q.x + ql.x * sp * po, ppz = q.z + ql.z * sp * po;
-        if (!monacoInWater(ppx, ppz) && roadClear(track, ppx, ppz, WALL_HALF + 1) && !plan.blocks(ppx, ppz, 1)) {
-          var ph = 8 + rnd() * 6;
-          pushCrossQuad(palms, ppx, edgeY(track, k, sp * po, -0.6).y, ppz, ph * 0.62, ph, rnd() * TAU);
+        var ph = 8 + rnd() * 6, prot = rnd() * TAU;
+        /* the crown is 0.62 of the palm's height across and must stay behind
+           the barrier: on the inside of a tight bend (Mirabeau) a full size
+           palm 2 m behind it hung its fronds over the road. So a palm is
+           made smaller to fit, and left out where it would be a stump. */
+        var near = Infinity;
+        for (var nj = 0; nj < n; nj++) {
+          var ndx = ppx - track.p[nj].x, ndz = ppz - track.p[nj].z;
+          near = Math.min(near, ndx * ndx + ndz * ndz);
+        }
+        ph = Math.min(ph, (Math.sqrt(near) - WALL_HALF) * 2 / 0.62);
+        if (ph >= 6 && !monacoInWater(ppx, ppz) && !plan.blocks(ppx, ppz, 1)) {
+          pushCrossQuad(palms, ppx, edgeY(track, k, sp * po, -0.6).y, ppz, ph * 0.62, ph, prot);
         }
       }
       /* a stand where the pavement ends at the water 7 to 30 m out */
