@@ -2121,42 +2121,7 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
   hotel.rotation.y = midYaw;
   hotel.castShadow = true; hotel.receiveShadow = true; scene.add(hotel);
 
-  /* Casino de Monte-Carlo at Casino Square (Outer Left Side, clear of Sainte Devote) */
-  var casI = 225;
-  var casP = track.p[casI], casL = track.lat[casI], casF = track.fwd[casI];
-  var casYaw = datan2(casF.x, casF.z);
-
-  var casOff = WALL_HALF + 38;
-  var casX = casP.x + casL.x * casOff;
-  var casZ = casP.z + casL.z * casOff;
-
-  var casinoMat = new THREE.MeshStandardMaterial({ color: srgb(0xe8e2d8), roughness: 0.7 });
-  var casinoDomeMat = new THREE.MeshStandardMaterial({ color: srgb(0x386b62), roughness: 0.4 });
-  var casinoGroup = new THREE.Group();
-
-  var casinoMain = new THREE.Mesh(new THREE.BoxGeometry(40, 18, 22), casinoMat);
-  casinoMain.position.set(casX, casP.y + 9, casZ);
-  casinoMain.rotation.y = casYaw;
-  casinoGroup.add(casinoMain);
-
-  var dome = new THREE.Mesh(new THREE.SphereGeometry(7, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), casinoDomeMat);
-  dome.position.set(casX, casP.y + 18, casZ);
-  casinoGroup.add(dome);
-
-  var casSignTex = texFromCanvas(makeSignTex('CASINO DE MONTE-CARLO', '#ff8000', '#1c1b22', '#ffffff'), 1, 1, true);
-  var casSign = new THREE.Mesh(new THREE.PlaneGeometry(22, 3.2), new THREE.MeshBasicMaterial({ map: casSignTex, side: THREE.DoubleSide }));
-  /* on the casino's own wall, the end facing the track (its 40 m axis is
-     the sign's facing), not a bare panel standing in the air 9 m behind
-     the barrier */
-  var tdx = casP.x - casX, tdz = casP.z - casZ, tdl = Math.sqrt(tdx * tdx + tdz * tdz) || 1;
-  var fnx = -dcos(casYaw), fnz = dsin(casYaw);
-  if (fnx * tdx + fnz * tdz < 0) { fnx = -fnx; fnz = -fnz; }
-  var signX = casX + fnx * 20.15, signZ = casZ + fnz * 20.15;
-  casSign.position.set(signX, casP.y + 12, signZ);
-  casSign.rotation.y = casYaw - Math.PI / 2;
-  casinoGroup.add(casSign);
-
-  casinoGroup.traverse(function(c) { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); scene.add(casinoGroup);
+  /* the casino is one of the landmarks (buildMonacoLandmarks) */
 
   /* Harbour, Mediterranean Sea and superyachts. The water is MONACO_WATER. */
   var seaGeo = new THREE.BufferGeometry();
@@ -2349,7 +2314,9 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
   });
 
   /* fences, street fronts, the hill, palms and stands: see buildMonacoStreetscape */
-  var street = buildMonacoStreetscape(track, scene, tunnelStart, tunnelEnd);
+  var plan = monacoLandmarkPlan(track);
+  var street = buildMonacoStreetscape(track, scene, tunnelStart, tunnelEnd, plan);
+  buildMonacoLandmarks(track, scene, plan);
 
   /* Monte Carlo Urban Buildings along streets */
   var buildingTex1 = texFromCanvas(makeBuildingTex('#dbd3c5', '#1a1f24'), 1, 1, true);
@@ -2382,6 +2349,7 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
       var bDepth = 14;
       /* no building in the harbour or the sea, nor standing on the quay's edge */
       if (monacoInWater(bx, bz) || monacoShoreDist(bx, bz) < bWidth / 2 + 6) continue;
+      if (plan.blocks(bx, bz, bWidth / 2 + 2)) continue;   /* a landmark stands there */
 
       /* Dense rotated 2D footprint grid check against ALL track sample points across the ENTIRE circuit */
       var marginW = bWidth / 2 + 5;
@@ -2487,7 +2455,7 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
    for setHour. */
 var MONACO_FRONTS = [0xeadcc0, 0xdcb987, 0xe2ad8f, 0xefe3ad, 0xf1eee6, 0xcf9474, 0xdcdad3, 0xe6c9a8];
 
-function buildMonacoStreetscape(track, scene, tunS, tunE) {
+function buildMonacoStreetscape(track, scene, tunS, tunE, plan) {
   var n = track.n, ds = track.ds, rnd = mulberry32(7719), skirt = trackSkirt(track);
   var k, s;
   function covered(i) { return i >= tunS - 6 && i <= tunE + 6; }
@@ -2562,7 +2530,7 @@ function buildMonacoStreetscape(track, scene, tunS, tunE) {
       var col = pal[Math.floor(rnd() * pal.length)];
       var depth = 10 + rnd() * 6, setBack = 2.5 + rnd() * 5;
       var minSk = Infinity, ok = true;
-      for (k = i; k <= end; k++) { minSk = Math.min(minSk, skirt[s][k]); if (covered(k)) ok = false; }
+      for (k = i; k <= end; k++) { minSk = Math.min(minSk, skirt[s][k]); if (covered(k) || plan.skipFront(s, k)) ok = false; }
       ok = ok && minSk >= 6;
       var fo = WALL_HALF + Math.min(minSk - 0.5, setBack);
       for (k = i; ok && k <= end; k += 2) {
@@ -2593,6 +2561,25 @@ function buildMonacoStreetscape(track, scene, tunS, tunE) {
     }
   }
 
+  /* ---- fronts over the tall retaining walls: where a pavement stops
+     high above the town (the climb to Casino seen from the harbour road),
+     its wall is a cliff of bare stone 50 m high. Monaco builds up those
+     slopes, so the wall is given the fronts of the blocks stacked against
+     it, 35 cm out from the stone. ---- */
+  for (s = 0; s < 2; s++) {
+    var sw = s ? 1 : -1, sdist = 0, scol = pal[0];
+    for (k = 0; k < n; k++) {
+      var kk = (k + 1) % n;
+      sdist += ds;
+      if (k % 9 === 0) scol = pal[Math.floor(rnd() * pal.length)];
+      var o0 = sw * (WALL_HALF + skirt[s][k] + 0.35), o1 = sw * (WALL_HALF + skirt[s][kk] + 0.35);
+      var t0 = edgeY(track, k, o0, -0.85), t1 = edgeY(track, kk, o1, -0.85);
+      if (t0.y < 6 || t1.y < 6 || skirt[s][k] >= VERGE - 0.5) continue;
+      var g0 = t0.clone(), g1 = t1.clone(); g0.y = -10; g1.y = -10;
+      wall(facade, g0, g1, t1, t0, (sdist - ds) / FT, sdist / FT, 0, (t0.y + 10) / FT, scol);
+    }
+  }
+
   /* ---- the town up the hill: blocks on a grid, taller the further they
      stand from the water, so the skyline climbs as it does behind the
      harbour. Kept clear of the circuit and its fronts. ---- */
@@ -2611,6 +2598,7 @@ function buildMonacoStreetscape(track, scene, tunS, tunE) {
       var shore = monacoShoreDist(hx, hz);
       if (shore < 22) continue;
       if (!roadClear(track, hx, hz, WALL_HALF + 34)) continue;
+      if (plan.blocks(hx, hz, 14)) continue;
       var climb = clamp((shore - 70) * 0.28, 0, 150);
       var hw2 = 14 + rnd() * 10, hd2 = 12 + rnd() * 8;
       box(facade, hx, hz, rnd() * 0.4 - 0.2, hw2, hd2, -10, 4 + rnd() * 26 + climb, pal[Math.floor(rnd() * pal.length)]);
@@ -2658,7 +2646,7 @@ function buildMonacoStreetscape(track, scene, tunS, tunE) {
       if (sk >= 4 && k % Math.max(1, Math.round(12 / ds)) === 0 && rnd() < 0.55) {
         var po = WALL_HALF + 1.6 + rnd() * 1.2;
         var ppx = q.x + ql.x * sp * po, ppz = q.z + ql.z * sp * po;
-        if (!monacoInWater(ppx, ppz) && roadClear(track, ppx, ppz, WALL_HALF + 1)) {
+        if (!monacoInWater(ppx, ppz) && roadClear(track, ppx, ppz, WALL_HALF + 1) && !plan.blocks(ppx, ppz, 1)) {
           var ph = 8 + rnd() * 6;
           pushCrossQuad(palms, ppx, edgeY(track, k, sp * po, -0.6).y, ppz, ph * 0.62, ph, rnd() * TAU);
         }
@@ -2701,6 +2689,338 @@ function buildMonacoStreetscape(track, scene, tunS, tunE) {
   scene.add(new THREE.Mesh(steel.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3, side: THREE.DoubleSide })));
 
   return { facadeMat: facadeMat, facadeLight: facadeLight };
+}
+
+/* MONACO'S LANDMARKS, in lap order: the chapel at Sainte Devote, Casino
+   Square (the casino behind its gardens, the grand hotel on the outside of
+   the corner, the cafe on the way down), the Tabac kiosk, the swimming pool
+   between the quay and the start straight, La Rascasse, and the Rock across
+   the harbour with the palace and the cathedral on it. Laid out from the
+   circuit's maps, not measured: each stands where the real one does
+   relative to the corner, on ground the search in the notes found clear of
+   every road. No lettering but the casino's, which was there before.
+
+   monacoLandmarkPlan places them; the street fronts, the town on the hill
+   and the older towers ask it where not to build. buildMonacoLandmarks
+   draws them, in four merged meshes and two signs. */
+function monacoLandmarkPlan(track) {
+  var W = WALL_HALF, ds = track.ds, n = track.n, skirt = trackSkirt(track);
+  function site(name, i, side, fo, d, L) {
+    var p = track.p[i], f = track.fwd[i], l = track.lat[i], s = side > 0 ? 1 : 0;
+    var i0 = Math.max(0, i - Math.ceil(L / ds) - 1), i1 = Math.min(n - 1, i + Math.ceil(L / ds) + 1);
+    var minSk = Infinity;
+    for (var k = i0; k <= i1; k++) minSk = Math.min(minSk, skirt[s][k]);
+    var gy = groundY(track, i, side * fo) - 0.55;   /* the pavement's height there */
+    return {
+      name: name, i: i, side: side, fo: fo, d: d, L: L, i0: i0, i1: i1, gy: gy,
+      /* past the pavement's edge a building stands on the town ground */
+      base: fo + d > W + minSk - 0.5 ? -10 : gy - 0.1,
+      /* a point `a` metres along the road and `o` metres back from the
+         site's front, at height y */
+      at: function (a, o, y) {
+        var off = side * (fo + o);
+        return vec(p.x + f.x * a + l.x * off, y, p.z + f.z * a + l.z * off);
+      },
+      /* the site's own (a, o) of a point on the ground */
+      local: function (x, z) {
+        var dx = x - p.x, dz = z - p.z;
+        return [dx * f.x + dz * f.z, side * (dx * l.x + dz * l.z) - fo];
+      },
+      /* which way its front faces: towards the road */
+      face: datan2(-side * l.x, -side * l.z)
+    };
+  }
+  var sites = [
+    site('chapel', 57, -1, W + 11, 9, 9),
+    site('garden', 235, -1, W + 1.5, 20, 24),
+    site('casino', 235, -1, W + 22, 24, 23),
+    site('hotel', 238, 1, W + 3, 18, 30),
+    site('cafe', 258, -1, W + 3, 14, 15),
+    site('tabac', 655, -1, W + 1.5, 5, 4),
+    site('pool', 689, -1, W + 2, 22, 25),
+    site('rascasse', 803, 1, W + 1.5, 7, 8)
+  ];
+  var byName = {};
+  sites.forEach(function (st) { byName[st.name] = st; });
+  /* the Rock: south of the harbour, its cliff 20 m back from the quay */
+  var rock = { cx: 360, cz: 458, rx: 200, rz: 104 };
+  return {
+    sites: byName, rock: rock,
+    /* whether a footprint of radius r at (x, z) would stand in one */
+    blocks: function (x, z, r) {
+      for (var q = 0; q < sites.length; q++) {
+        var st = sites[q], lo = st.local(x, z);
+        if (lo[0] > -st.L - r && lo[0] < st.L + r && lo[1] > -r - 2 && lo[1] < st.d + r) return true;
+      }
+      var ex = (x - rock.cx) / (rock.rx + r), ez = (z - rock.cz) / (rock.rz + r);
+      return ex * ex + ez * ez < 1;
+    },
+    /* whether a street front on side s (0 is -lat) at sample k is in the way */
+    skipFront: function (s, k) {
+      for (var q = 0; q < sites.length; q++) {
+        var st = sites[q];
+        if ((st.side > 0 ? 1 : 0) === s && k >= st.i0 - 2 && k <= st.i1 + 2) return true;
+      }
+      return false;
+    }
+  };
+}
+
+function buildMonacoLandmarks(track, scene, plan) {
+  var S = plan.sites, FT = 12;
+  var grand = new RibbonBuilder();   /* stone fronts with arched windows */
+  var plain = new RibbonBuilder();   /* roofs, domes, cliffs, lawns, awnings, water */
+  var palms = new RibbonBuilder();
+  var Z = [0.5, 0.5];
+  function U4() { return [Z, Z, Z, Z]; }
+  /* a block in a site's frame, a0..a1 along, o0..o1 back, y0..y1 up; on the
+     stone texture its windows count their storeys from the pavement */
+  function block(st, a0, a1, o0, o1, y0, y1, col, roof) {
+    var P = [st.at(a0, o0, y0), st.at(a1, o0, y0), st.at(a1, o1, y0), st.at(a0, o1, y0)];
+    var lens = [a1 - a0, o1 - o0, a1 - a0, o1 - o0];
+    var v0 = (y0 - st.gy) / FT, v1 = (y1 - st.gy) / FT;
+    for (var q = 0; q < 4; q++) {
+      var A = P[q], B = P[(q + 1) % 4];
+      grand.quad(A, B, vec(B.x, y1, B.z), vec(A.x, y1, A.z), [[0, v0], [lens[q] / FT, v0], [lens[q] / FT, v1], [0, v1]], col);
+    }
+    plain.quad(vec(P[0].x, y1, P[0].z), vec(P[1].x, y1, P[1].z), vec(P[2].x, y1, P[2].z), vec(P[3].x, y1, P[3].z), U4(), roof || col);
+  }
+  /* a solid in one colour, no windows */
+  function slab(st, a0, a1, o0, o1, y0, y1, col) {
+    var P = [st.at(a0, o0, y0), st.at(a1, o0, y0), st.at(a1, o1, y0), st.at(a0, o1, y0)];
+    for (var q = 0; q < 4; q++) {
+      var A = P[q], B = P[(q + 1) % 4];
+      plain.quad(A, B, vec(B.x, y1, B.z), vec(A.x, y1, A.z), U4(), col);
+    }
+    plain.quad(vec(P[0].x, y1, P[0].z), vec(P[1].x, y1, P[1].z), vec(P[2].x, y1, P[2].z), vec(P[3].x, y1, P[3].z), U4(), col);
+  }
+  /* a roof sloping in by `inset` to height y1 (a mansard, or a pyramid when
+     the inset meets in the middle) */
+  function hip(st, a0, a1, o0, o1, y0, y1, inset, col) {
+    var ia = Math.min(inset, (a1 - a0) / 2), io = Math.min(inset, (o1 - o0) / 2);
+    var B = [st.at(a0, o0, y0), st.at(a1, o0, y0), st.at(a1, o1, y0), st.at(a0, o1, y0)];
+    var T = [st.at(a0 + ia, o0 + io, y1), st.at(a1 - ia, o0 + io, y1), st.at(a1 - ia, o1 - io, y1), st.at(a0 + ia, o1 - io, y1)];
+    for (var q = 0; q < 4; q++) plain.quad(B[q], B[(q + 1) % 4], T[(q + 1) % 4], T[q], U4(), col);
+    plain.quad(T[0], T[1], T[2], T[3], U4(), col);
+  }
+  /* a gable roof, its ridge along the road */
+  function gable(st, a0, a1, o0, o1, y0, y1, col) {
+    var om = (o0 + o1) / 2;
+    plain.quad(st.at(a0, o0, y0), st.at(a1, o0, y0), st.at(a1, om, y1), st.at(a0, om, y1), U4(), col);
+    plain.quad(st.at(a0, o1, y0), st.at(a1, o1, y0), st.at(a1, om, y1), st.at(a0, om, y1), U4(), col);
+    plain.tri(st.at(a0, o0, y0), st.at(a0, om, y1), st.at(a0, o1, y0), vec(0, 1, 0), Z, Z, Z, col);
+    plain.tri(st.at(a1, o0, y0), st.at(a1, om, y1), st.at(a1, o1, y0), vec(0, 1, 0), Z, Z, Z, col);
+  }
+  /* a dome, centre c (a world point at its springing), radius r */
+  function dome(c, r, col, lantern) {
+    var SEG = 12, RING = 4, k, j;
+    for (j = 0; j < RING; j++) {
+      var e0 = (j / RING) * TAU / 4, e1 = ((j + 1) / RING) * TAU / 4;
+      for (k = 0; k < SEG; k++) {
+        var t0 = (k / SEG) * TAU, t1 = ((k + 1) / SEG) * TAU;
+        var q = [[t0, e0], [t1, e0], [t1, e1], [t0, e1]].map(function (te) {
+          return vec(c.x + r * dcos(te[1]) * dcos(te[0]), c.y + r * dsin(te[1]), c.z + r * dcos(te[1]) * dsin(te[0]));
+        });
+        plain.quad(q[0], q[1], q[2], q[3], U4(), col);
+      }
+    }
+    if (lantern) {
+      var lr = r * 0.18, top = c.y + r;
+      for (k = 0; k < 6; k++) {
+        var a0 = (k / 6) * TAU, a1 = ((k + 1) / 6) * TAU;
+        plain.quad(vec(c.x + lr * dcos(a0), top - 0.3, c.z + lr * dsin(a0)), vec(c.x + lr * dcos(a1), top - 0.3, c.z + lr * dsin(a1)),
+          vec(c.x + lr * dcos(a1), top + r * 0.35, c.z + lr * dsin(a1)), vec(c.x + lr * dcos(a0), top + r * 0.35, c.z + lr * dsin(a0)), U4(), lantern);
+      }
+    }
+  }
+  /* a striped awning on a front, from height y down and out over the pavement */
+  function awning(st, a0, a1, o, y, out, cA, cB) {
+    var STR = 1.2;
+    for (var a = a0; a < a1 - 0.01; a += STR) {
+      var b = Math.min(a1, a + STR), c = Math.round((a - a0) / STR) % 2 ? cB : cA;
+      plain.quad(st.at(a, o, y), st.at(b, o, y), st.at(b, o - out, y - 0.9), st.at(a, o - out, y - 0.9), U4(), c);
+    }
+  }
+  function lawn(st, a0, a1, o0, o1, col) {
+    plain.quad(st.at(a0, o0, st.gy + 0.06), st.at(a1, o0, st.gy + 0.06), st.at(a1, o1, st.gy + 0.06), st.at(a0, o1, st.gy + 0.06), U4(), col);
+  }
+
+  var CREAM = srgb(0xf0e5cb), WHITE = srgb(0xf4efe4), OCHRE = srgb(0xe6cf9f), SLATE = srgb(0x596069);
+  var VERD = srgb(0x5d8f7c), TERRA = srgb(0xb5653f), RED = srgb(0xb3262b), PAPER = srgb(0xf2eee6);
+  var GRASS = srgb(0x5f8f3e), STONE = srgb(0xd9d2c4), WATER = srgb(0x2fa9cf);
+
+  /* ---- Sainte Devote: the little chapel in the valley at the first corner ---- */
+  var st = S.chapel, g = st.gy;
+  block(st, -8, 5, 1, 8, st.base, g + 7, OCHRE);
+  gable(st, -8.4, 5.4, 0.6, 8.4, g + 7, g + 10, TERRA);
+  block(st, 5, 8.5, 2.5, 6.5, st.base, g + 14, OCHRE);
+  hip(st, 5, 8.5, 2.5, 6.5, g + 14, g + 17, 9, TERRA);
+
+  /* ---- Casino Square ---- */
+  st = S.garden; g = st.gy;
+  lawn(st, -22, 22, 1, 19, GRASS);
+  var fc = st.at(0, 10, g + 0.1);
+  for (var k = 0; k < 16; k++) {   /* the fountain: a ring of stone and its water */
+    var t0 = (k / 16) * TAU, t1 = ((k + 1) / 16) * TAU;
+    var r0 = vec(fc.x + 6 * dcos(t0), fc.y, fc.z + 6 * dsin(t0)), r1 = vec(fc.x + 6 * dcos(t1), fc.y, fc.z + 6 * dsin(t1));
+    plain.quad(r0, r1, vec(r1.x, fc.y + 0.7, r1.z), vec(r0.x, fc.y + 0.7, r0.z), U4(), STONE);
+    plain.tri(vec(fc.x, fc.y + 0.5, fc.z), vec(r0.x, fc.y + 0.5, r0.z), vec(r1.x, fc.y + 0.5, r1.z), vec(0, 1, 0), Z, Z, Z, WATER);
+  }
+  for (k = -1; k <= 1; k += 2) {
+    for (var pj = 0; pj < 4; pj++) {
+      var pp = st.at(-18 + pj * 12, k > 0 ? 3 : 17, 0);
+      pushCrossQuad(palms, pp.x, g, pp.z, 6.5, 10.5, pj * 0.7);
+    }
+  }
+  /* the casino: a terrace, the long front, two towers with green roofs
+     and a domed pavilion in the middle */
+  st = S.casino; g = st.gy;
+  slab(st, -22, 22, 0, 7, st.base, g + 1.2, STONE);
+  block(st, -20, 20, 6, 24, st.base, g + 14, CREAM);
+  hip(st, -20, 20, 6, 24, g + 14, g + 17.5, 3, SLATE);
+  for (k = -1; k <= 1; k += 2) {
+    block(st, k * 20 - 3.5, k * 20 + 3.5, 3, 11, st.base, g + 22, CREAM);
+    hip(st, k * 20 - 3.5, k * 20 + 3.5, 3, 11, g + 22, g + 28, 9, VERD);
+  }
+  block(st, -7, 7, 3, 12, st.base, g + 17, CREAM);
+  dome(st.at(0, 12, g + 17.5), 5.5, VERD, CREAM);
+  /* the sign it has always had, on the pavilion's front */
+  var casSign = new THREE.Mesh(new THREE.PlaneGeometry(13, 1.9), new THREE.MeshBasicMaterial({
+    map: texFromCanvas(makeSignTex('CASINO DE MONTE-CARLO', '#ff8000', '#1c1b22', '#ffffff'), 1, 1, true) }));
+  var sp = st.at(0, 2.9, g + 11.5);
+  casSign.position.copy(sp); casSign.rotation.y = st.face;
+  scene.add(casSign);
+  /* the grand hotel on the outside of the corner: white, a slate mansard,
+     a cupola at each end and awnings over the ground floor */
+  st = S.hotel; g = st.gy;
+  block(st, -30, 30, 0, 18, st.base, g + 20, WHITE);
+  hip(st, -30, 30, 0, 18, g + 20, g + 25, 3, SLATE);
+  dome(st.at(-27, 4, g + 25), 3, SLATE, WHITE);
+  dome(st.at(27, 4, g + 25), 3, SLATE, WHITE);
+  awning(st, -28, 28, 0, g + 3.6, 1.6, RED, PAPER);
+  /* the cafe on the way down to Mirabeau */
+  st = S.cafe; g = st.gy;
+  block(st, -15, 15, 0, 14, st.base, g + 9, CREAM);
+  hip(st, -15, 15, 0, 14, g + 9, g + 11, 2, SLATE);
+  dome(st.at(-11, 5, g + 11), 3.2, VERD, CREAM);
+  awning(st, -14, 14, 0, g + 3.4, 2.2, RED, RED);
+
+  /* ---- Tabac: the kiosk on the outside of the corner ---- */
+  st = S.tabac; g = st.gy;
+  slab(st, -3, 3, 0.4, 4.4, st.base, g + 3.2, srgb(0x2f5d3a));
+  awning(st, -3.2, 3.2, 0.4, g + 2.9, 1.3, RED, PAPER);
+  var tabSign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshBasicMaterial({
+    map: texFromCanvas(makeSignTex('TABAC', '#c8102e', '#ffffff', '#ffffff'), 1, 1, true) }));
+  tabSign.position.copy(st.at(0, 0.3, g + 3.7)); tabSign.rotation.y = st.face;
+  scene.add(tabSign);
+
+  /* ---- the swimming pool: a deck, the water and its lanes, and a diving
+     tower at the far end ---- */
+  st = S.pool; g = st.gy;
+  lawn(st, -25, 25, 0, 22, STONE);
+  plain.quad(st.at(-20, 4, g + 0.1), st.at(20, 4, g + 0.1), st.at(20, 18, g + 0.1), st.at(-20, 18, g + 0.1), U4(), WATER);
+  for (k = 1; k < 6; k++) {
+    var lo = 4 + k * 14 / 6;
+    plain.quad(st.at(-20, lo - 0.1, g + 0.12), st.at(20, lo - 0.1, g + 0.12), st.at(20, lo + 0.1, g + 0.12), st.at(-20, lo + 0.1, g + 0.12), U4(), WHITE);
+  }
+  slab(st, 21, 22, 6, 7, g, g + 10, STONE);
+  slab(st, 21, 22, 13, 14, g, g + 10, STONE);
+  slab(st, 19, 23, 5.5, 14.5, g + 10, g + 10.5, STONE);
+  slab(st, 19.5, 21, 8, 12, g + 5, g + 5.4, STONE);
+  /* a low stand along the back */
+  plain.quad(st.at(-24, 19, g), st.at(24, 19, g), st.at(24, 22, g + 3), st.at(-24, 22, g + 3), U4(), srgb(0x3d6fa8));
+
+  /* ---- La Rascasse: the bar on the outside of the corner ---- */
+  st = S.rascasse; g = st.gy;
+  block(st, -8, 8, 0.5, 7, st.base, g + 7, srgb(0xdca46a), TERRA);
+  awning(st, -7.5, 7.5, 0.5, g + 3.3, 1.4, srgb(0x1d4f8c), PAPER);
+
+  /* ---- the Rock: cliffs up to a plateau 60 m over the harbour, the palace
+     on its harbour edge and the cathedral behind ---- */
+  var R = plan.rock, RN = 40, ring = [], TOP = 58, rnd = mulberry32(5150);
+  for (k = 0; k < RN; k++) {
+    var th = (k / RN) * TAU, wob = 0.88 + rnd() * 0.22;
+    ring.push([R.cx + R.rx * wob * dcos(th), R.cz + R.rz * wob * dsin(th), TOP + (rnd() - 0.5) * 6]);
+  }
+  /* each face dark at its foot and lighter limestone at its top (the quad's
+     second colour goes to its second and third corners), and a ledge of
+     scrub a third of the way up, set back */
+  var foots = [srgb(0x5f584c), srgb(0x6d6455), srgb(0x564f45)], tops = [srgb(0xb3a68a), srgb(0x9f9379), srgb(0xc2b597)];
+  var green = srgb(0x55703f), scrub = srgb(0x4d6236);
+  var mid = vec(R.cx, TOP, R.cz);
+  for (k = 0; k < RN; k++) {
+    var A = ring[k], B = ring[(k + 1) % RN], LY = 12 + (k % 3) * 3, IN = 0.96;
+    var Ai = [R.cx + (A[0] - R.cx) * IN, R.cz + (A[1] - R.cz) * IN], Bi = [R.cx + (B[0] - R.cx) * IN, R.cz + (B[1] - R.cz) * IN];
+    plain.quad(vec(A[0], -10, A[1]), vec(A[0], LY, A[1]), vec(B[0], LY, B[1]), vec(B[0], -10, B[1]), U4(), foots[k % 3], tops[(k + 1) % 3]);
+    plain.quad(vec(A[0], LY, A[1]), vec(Ai[0], LY, Ai[1]), vec(Bi[0], LY, Bi[1]), vec(B[0], LY, B[1]), U4(), scrub);
+    plain.quad(vec(Ai[0], LY, Ai[1]), vec(Ai[0], A[2], Ai[1]), vec(Bi[0], B[2], Bi[1]), vec(Bi[0], LY, Bi[1]), U4(), foots[(k + 1) % 3], tops[k % 3]);
+    A = [Ai[0], Ai[1], A[2]]; B = [Bi[0], Bi[1], B[2]];
+    plain.tri(mid, vec(A[0], A[2], A[1]), vec(B[0], B[2], B[1]), vec(0, 1, 0), Z, Z, Z, green);
+  }
+  /* a site on the plateau, facing the harbour (north, -z) */
+  function rockSite(cx, cz, w) {
+    return {
+      gy: TOP, base: TOP - 4,
+      at: function (a, o, y) { return vec(cx + a, y, cz - w + o); }
+    };
+  }
+  var pal = rockSite(R.cx - 70, R.cz - R.rz * 0.7, 0);
+  block(pal, -45, 45, 0, 34, pal.base, TOP + 14, srgb(0xe8cfa0), srgb(0xb9a07a));
+  for (k = -44; k < 45; k += 4) slab(pal, k, k + 2, 0, 1.2, TOP + 14, TOP + 15.4, srgb(0xe8cfa0));   /* battlements */
+  block(pal, -6, 2, 2, 10, pal.base, TOP + 27, srgb(0xe8cfa0));
+  for (k = -6; k < 2; k += 2.7) slab(pal, k, k + 1.4, 2, 3, TOP + 27, TOP + 28.5, srgb(0xe8cfa0));
+  var cat = rockSite(R.cx + 55, R.cz - R.rz * 0.45, 0);
+  block(cat, -17, 17, 0, 16, cat.base, TOP + 18, srgb(0xf3efe5));
+  gable(cat, -17.4, 17.4, -0.4, 16.4, TOP + 18, TOP + 23, srgb(0xc7beb0));
+  dome(vec(cat.at(17, 8, 0).x, TOP + 14, cat.at(17, 8, 0).z), 7.5, srgb(0xc7beb0));
+  /* the old town on the rest of the plateau */
+  var houses = [srgb(0xead9b4), srgb(0xe7b58c), srgb(0xf1ecdf), srgb(0xdcc08f), srgb(0xe9cfae)];
+  for (k = 0; k < 26; k++) {
+    var hx = R.cx + (rnd() - 0.5) * R.rx * 1.4, hz = R.cz + (rnd() - 0.3) * R.rz * 1.1;
+    var ee = (hx - R.cx) / (R.rx * 0.78), ez = (hz - R.cz) / (R.rz * 0.78);
+    if (ee * ee + ez * ez > 1) continue;
+    if (Math.abs(hx - (R.cx - 70)) < 55 && hz < R.cz - R.rz * 0.7 + 40) continue;   /* the palace */
+    if (Math.abs(hx - (R.cx + 55)) < 30 && hz < R.cz - R.rz * 0.45 + 22) continue;   /* the cathedral */
+    var hs = rockSite(hx, hz, 0), hw = 7 + rnd() * 6, hd = 6 + rnd() * 5;
+    block(hs, -hw, hw, 0, hd * 2, hs.base, TOP + 9 + rnd() * 8, houses[k % houses.length], TERRA);
+  }
+
+  var grandMat = new THREE.MeshStandardMaterial({ map: texFromCanvas(makeGrandFrontTex(), 1, 1), vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+  var grandMesh = new THREE.Mesh(grand.geometry(), grandMat);
+  var plainMesh = new THREE.Mesh(plain.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
+  var palmMesh = new THREE.Mesh(palms.geometry(), new THREE.MeshStandardMaterial({
+    map: texFromCanvas(makePalmTex(), 1, 1, true), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 }));
+  [grandMesh, plainMesh, palmMesh].forEach(function (m) { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
+}
+
+/* The stone fronts of the grand buildings: 12 m square, three storeys of
+   4 m and four bays of 3 m. A rusticated ground floor, tall arched windows
+   between pilasters, a cornice at each floor. Near white, so the vertex
+   colour is the stone. */
+function makeGrandFrontTex() {
+  var S = 256, cv = makeCanvas(S, S), ctx = cv.getContext('2d'), px = S / 12;
+  ctx.fillStyle = '#f5f0e6'; ctx.fillRect(0, 0, S, S);
+  for (var f = 0; f < 3; f++) {
+    var yTop = S - (f + 1) * 4 * px, yBot = S - f * 4 * px;   /* canvas y runs down; v runs up */
+    if (f === 0) {
+      ctx.strokeStyle = 'rgba(120,110,95,0.35)'; ctx.lineWidth = 1;
+      for (var r = yTop + 8; r < yBot; r += 10) { ctx.beginPath(); ctx.moveTo(0, r); ctx.lineTo(S, r); ctx.stroke(); }
+    }
+    ctx.fillStyle = 'rgba(150,138,120,0.55)'; ctx.fillRect(0, yTop, S, 4);   /* cornice */
+    for (var b = 0; b < 4; b++) {
+      var x0 = b * 3 * px;
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(x0, yTop + 4, 5, yBot - yTop - 4);   /* pilaster */
+      var wx = x0 + px * 0.85, ww = px * 1.3, wy = yTop + px * 0.9, wh = px * 2.6;
+      ctx.fillStyle = '#8c8270';
+      ctx.beginPath(); ctx.moveTo(wx - 2, wy + wh + 2); ctx.lineTo(wx - 2, wy + ww / 2);
+      ctx.arc(wx + ww / 2, wy + ww / 2, ww / 2 + 2, Math.PI, 0); ctx.lineTo(wx + ww + 2, wy + wh + 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = f === 0 ? '#3a3f46' : '#4a5664';
+      ctx.beginPath(); ctx.moveTo(wx, wy + wh); ctx.lineTo(wx, wy + ww / 2);
+      ctx.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0); ctx.lineTo(wx + ww, wy + wh); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(wx + ww / 2 - 1, wy + 3, 2, wh - 3);   /* glazing bar */
+    }
+  }
+  return cv;
 }
 
 /* The apartment fronts: 12 m square, four storeys of 3 m and four bays of
@@ -2764,24 +3084,6 @@ function makeFenceTex() {
     ctx.beginPath(); ctx.moveTo(d, S); ctx.lineTo(d + S, 0); ctx.stroke();
   }
   ctx.fillStyle = 'rgba(40,42,46,1)'; ctx.fillRect(0, 0, S, 2);   /* a straining wire */
-  return cv;
-}
-
-/* A palm, for crossed quads: a thin curved trunk and drooping fronds. */
-function makePalmTex() {
-  var W = 64, H = 128, cv = makeCanvas(W, H), ctx = cv.getContext('2d'), rnd = mulberry32(808);
-  ctx.clearRect(0, 0, W, H);
-  ctx.strokeStyle = '#6e573c'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(32, H); ctx.quadraticCurveTo(26, 70, 33, 30); ctx.stroke();
-  ctx.strokeStyle = 'rgba(40,30,20,0.5)'; ctx.lineWidth = 1;
-  for (var t = 40; t < H; t += 5) { ctx.beginPath(); ctx.moveTo(28, t); ctx.lineTo(36, t + 1); ctx.stroke(); }
-  for (var f = 0; f < 11; f++) {
-    var a = (f / 11) * TAU, dx = dcos(a) * (20 + rnd() * 8), dy = dsin(a) * 8 - 2;
-    ctx.strokeStyle = f % 2 ? '#3f7a34' : '#5b9443'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(33, 30);
-    ctx.quadraticCurveTo(33 + dx * 0.6, 22 + dy, 33 + dx, 34 + Math.abs(dx) * 0.45 + dy);
-    ctx.stroke();
-  }
   return cv;
 }
 
