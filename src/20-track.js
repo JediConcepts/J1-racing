@@ -504,9 +504,10 @@ var TRACKS = [
     halfW: 5.5,          /* Tight street track */
     runoff: 1.5,         /* Armco barriers right against the track; any wider and the
                             two legs of the hairpin, 14 m apart, overlap */
-    /* No times posted until supabase/migrations/0018_seed_monaco_v2_track.sql
-       has been run and read back (see Las Vegas below for the pattern). */
-    board: false,
+    /* Posts times: supabase/migrations/0018_seed_monaco_v2_track.sql was run
+       by the owner on 18 Dec 2026 and monaco-gp-v2 read back through the
+       public key before this line changed (see Las Vegas below). */
+    board: true,
     /* metres from the first control point, from OpenStreetMap's tunnel tag
        (make-control.js prints them) */
     tunnel: [1422, 1887],
