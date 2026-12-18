@@ -1332,6 +1332,16 @@ var WALL_BACK = 0.3;
 
 /* True when (x, z) is further than r from the centre line of every stretch
    of road, the far legs included, not only the one beside it. */
+/* How far (x, z) is from the nearest point of the centreline. */
+function roadDistance(track, x, z) {
+  var best = Infinity;
+  for (var j = 0; j < track.n; j++) {
+    var dx = x - track.p[j].x, dz = z - track.p[j].z;
+    best = Math.min(best, dx * dx + dz * dz);
+  }
+  return Math.sqrt(best);
+}
+
 function roadClear(track, x, z, r) {
   for (var j = 0; j < track.n; j++) {
     var dx = x - track.p[j].x, dz = z - track.p[j].z;
@@ -2651,12 +2661,7 @@ function buildMonacoStreetscape(track, scene, tunS, tunE, plan) {
            the barrier: on the inside of a tight bend (Mirabeau) a full size
            palm 2 m behind it hung its fronds over the road. So a palm is
            made smaller to fit, and left out where it would be a stump. */
-        var near = Infinity;
-        for (var nj = 0; nj < n; nj++) {
-          var ndx = ppx - track.p[nj].x, ndz = ppz - track.p[nj].z;
-          near = Math.min(near, ndx * ndx + ndz * ndz);
-        }
-        ph = Math.min(ph, (Math.sqrt(near) - WALL_HALF) * 2 / 0.62);
+        ph = Math.min(ph, (roadDistance(track, ppx, ppz) - WALL_HALF) * 2 / 0.62);
         if (ph >= 6 && !monacoInWater(ppx, ppz) && !plan.blocks(ppx, ppz, 1)) {
           pushCrossQuad(palms, ppx, edgeY(track, k, sp * po, -0.6).y, ppz, ph * 0.62, ph, prot);
         }
@@ -2878,8 +2883,11 @@ function buildMonacoLandmarks(track, scene, plan) {
   }
   for (k = -1; k <= 1; k += 2) {
     for (var pj = 0; pj < 4; pj++) {
-      var pp = st.at(-18 + pj * 12, k > 0 ? 3 : 17, 0);
-      pushCrossQuad(palms, pp.x, g, pp.z, 6.5, 10.5, pj * 0.7);
+      /* the site is laid out along the road's direction at its middle, but
+         the square bends: so each palm is kept, crown and all, behind the
+         barrier, as on the pavements */
+      var pp = st.at(-18 + pj * 12, k > 0 ? 3 : 17, 0), gh = Math.min(10.5, (roadDistance(track, pp.x, pp.z) - WALL_HALF) * 2 / 0.62);
+      if (gh >= 6) pushCrossQuad(palms, pp.x, g, pp.z, gh * 0.62, gh, pj * 0.7);
     }
   }
   /* the casino: a terrace, the long front, two towers with green roofs
