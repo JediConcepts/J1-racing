@@ -1705,7 +1705,8 @@ function buildScenery(track, scene) {
 
   /* crossed-quad treeline (a city circuit has its own trees, or none) */
   if (!track.def.city) {
-    var treeTex = texFromCanvas(makeTreeTex(), 1, 1, true);
+    /* Monaco's trees are palms */
+    var treeTex = texFromCanvas(track.id === 'monaco-gp-v2' ? makePalmTex() : makeTreeTex(), 1, 1, true);
     var treeMat = new THREE.MeshStandardMaterial({
       map: treeTex, transparent: false, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1.0, metalness: 0.0
     });
@@ -2347,6 +2348,9 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
     scene.add(yacht);
   });
 
+  /* fences, street fronts, the hill, palms and stands: see buildMonacoStreetscape */
+  var street = buildMonacoStreetscape(track, scene, tunnelStart, tunnelEnd);
+
   /* Monte Carlo Urban Buildings along streets */
   var buildingTex1 = texFromCanvas(makeBuildingTex('#dbd3c5', '#1a1f24'), 1, 1, true);
   var buildingTex2 = texFromCanvas(makeBuildingTex('#c9bba8', '#2a2f34'), 1, 1, true);
@@ -2465,8 +2469,320 @@ function buildMonacoTunnelAndUrbanScenery(track, scene) {
       if (mats[m].emissiveMap !== want) { mats[m].emissiveMap = want; mats[m].needsUpdate = true; }
       mats[m].emissive.setRGB(wc[0] * lit, wc[1] * lit, wc[2] * lit);
     }
+    var fm = street.facadeMat, fwant = on ? street.facadeLight : null;
+    if (fm.emissiveMap !== fwant) { fm.emissiveMap = fwant; fm.needsUpdate = true; }
+    fm.emissive.setRGB(wc[0] * lit, wc[1] * lit, wc[2] * lit);
   }
   return { setHour: setHour, tunnel: [tunnelStart, tunnelEnd] };
+}
+
+/* MONACO AS IT LOOKS FROM THE COCKPIT. The onboard lap is a corridor: catch
+   fences on the barriers, the fronts of the apartment blocks right behind the
+   pavement, the town climbing the hill behind them to the cliffs, palms on
+   the pavements and temporary stands on the quays. Each kind is one merged
+   mesh, so the whole of it is a handful of draw calls. Monaco only.
+
+   `tunS` and `tunE` are the tunnel's first and last samples: no fence, front
+   or palm under the roof. Returns the facade material and its lit windows,
+   for setHour. */
+var MONACO_FRONTS = [0xeadcc0, 0xdcb987, 0xe2ad8f, 0xefe3ad, 0xf1eee6, 0xcf9474, 0xdcdad3, 0xe6c9a8];
+
+function buildMonacoStreetscape(track, scene, tunS, tunE) {
+  var n = track.n, ds = track.ds, rnd = mulberry32(7719), skirt = trackSkirt(track);
+  var k, s;
+  function covered(i) { return i >= tunS - 6 && i <= tunE + 6; }
+  /* a wall from a0-a1 (bottom) up to b1-b0 (top); the facade material is
+     double sided, so its winding does not matter */
+  function wall(rb, a0, a1, b1, b0, u0, u1, v0, v1, col) {
+    rb.quad(a0, a1, b1, b0, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], col);
+  }
+  function up(p, h) { return vec(p.x, p.y + h, p.z); }
+
+  /* ---- catch fences: mesh from the barrier top to 4.3 m, then leaning
+     0.7 m in over the road to 5.1 m, with a post every 4 m ---- */
+  var fence = new RibbonBuilder(), posts = new RibbonBuilder();
+  var postCol = srgb(0x3b3f45), fenceCol = new THREE.Color(1, 1, 1);
+  var postEvery = Math.max(1, Math.round(4 / ds));
+  for (s = 0; s < 2; s++) {
+    var sg = s ? 1 : -1, along = 0;
+    for (k = 0; k < n; k++) {
+      var k2 = (k + 1) % n;
+      along += ds;
+      if (covered(k) || covered(k2)) continue;
+      var off = sg * (WALL_HALF + 0.12), lean = sg * (WALL_HALF - 0.6);
+      var a0 = edgeY(track, k, off, 1.25), a1 = edgeY(track, k2, off, 1.25);
+      var m0 = edgeY(track, k, off, 4.3), m1 = edgeY(track, k2, off, 4.3);
+      var t0 = edgeY(track, k, lean, 5.1), t1 = edgeY(track, k2, lean, 5.1);
+      var u0 = (along - ds) / 0.5, u1 = along / 0.5;
+      wall(fence, a0, a1, m1, m0, u0, u1, 0, 6.1, fenceCol);
+      wall(fence, m0, m1, t1, t0, u0, u1, 6.1, 8.2, fenceCol);
+      if (k % postEvery === 0) {
+        /* a post: two thin faces across each other, up the fence and over */
+        var f = track.fwd[k], w = 0.07;
+        var px = vec(f.x * w, 0, f.z * w);
+        var b0 = edgeY(track, k, off, 1.2), b1 = edgeY(track, k, off, 4.3), b2 = edgeY(track, k, lean, 5.15);
+        posts.quad(b0.clone().sub(px), b0.clone().add(px), b1.clone().add(px), b1.clone().sub(px), [[0, 0], [1, 0], [1, 1], [0, 1]], postCol);
+        posts.quad(b1.clone().sub(px), b1.clone().add(px), b2.clone().add(px), b2.clone().sub(px), [[0, 0], [1, 0], [1, 1], [0, 1]], postCol);
+        var pl = track.lat[k], ly = vec(pl.x * w, 0, pl.z * w);
+        posts.quad(b0.clone().sub(ly), b0.clone().add(ly), b1.clone().add(ly), b1.clone().sub(ly), [[0, 0], [1, 0], [1, 1], [0, 1]], postCol);
+      }
+    }
+  }
+  var fenceTex = texFromCanvas(makeFenceTex(), 1, 1);
+  var fenceMesh = new THREE.Mesh(fence.geometry(), new THREE.MeshStandardMaterial({
+    map: fenceTex, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    roughness: 0.6, metalness: 0.4 }));
+  fenceMesh.renderOrder = 1;
+  scene.add(fenceMesh);
+  var postMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide });
+  scene.add(new THREE.Mesh(posts.geometry(), postMat));
+
+  /* ---- street fronts: blocks 14 to 32 m long behind the pavement, where
+     the pavement is at least 6 m wide (so not halfway to another road, not
+     at the water, not on the inside of a tight bend) ---- */
+  var facade = new RibbonBuilder();
+  var pal = MONACO_FRONTS.map(srgb), roofCol = srgb(0x8f6f5c), FT = 12;   /* the texture is 12 m square */
+  var roofUV = [0.01, 0.01];
+  function box(rb, cx, cz, yaw, w, d, y0, y1, col) {
+    var c = dcos(yaw), sn = dsin(yaw), hw = w / 2, hd = d / 2, P = [];
+    var L = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
+    for (var q = 0; q < 4; q++) P.push(vec(cx + L[q][0] * c + L[q][1] * sn, y0, cz - L[q][0] * sn + L[q][1] * c));
+    for (q = 0; q < 4; q++) {
+      var A = P[q], B = P[(q + 1) % 4], len = q % 2 ? d : w;
+      wall(rb, A, B, up(B, y1 - y0), up(A, y1 - y0), 0, len / FT, 0, (y1 - y0) / FT, col);
+    }
+    rb.quad(up(P[0], y1 - y0), up(P[1], y1 - y0), up(P[2], y1 - y0), up(P[3], y1 - y0), [roofUV, roofUV, roofUV, roofUV], roofCol);
+  }
+  for (s = 0; s < 2; s++) {
+    var sgn = s ? 1 : -1, i = 0;
+    while (i < n - 2) {
+      var len = Math.max(3, Math.round((14 + rnd() * 18) / ds));
+      var end = Math.min(n - 1, i + len);
+      var H = 12 + rnd() * 14 + (rnd() < 0.15 ? 16 : 0);
+      var col = pal[Math.floor(rnd() * pal.length)];
+      var depth = 10 + rnd() * 6, setBack = 2.5 + rnd() * 5;
+      var minSk = Infinity, ok = true;
+      for (k = i; k <= end; k++) { minSk = Math.min(minSk, skirt[s][k]); if (covered(k)) ok = false; }
+      ok = ok && minSk >= 6;
+      var fo = WALL_HALF + Math.min(minSk - 0.5, setBack);
+      for (k = i; ok && k <= end; k += 2) {
+        var bp = track.p[k], bl = track.lat[k];
+        var bx = bp.x + bl.x * sgn * (fo + depth), bz = bp.z + bl.z * sgn * (fo + depth);
+        var fx = bp.x + bl.x * sgn * fo, fz = bp.z + bl.z * sgn * fo;
+        if (monacoInWater(bx, bz) || monacoInWater(fx, fz) || monacoShoreDist(fx, fz) < 3) ok = false;
+        else if (!roadClear(track, bx, bz, WALL_HALF + 3) || !roadClear(track, fx, fz, WALL_HALF + 1.5)) ok = false;
+      }
+      if (ok) {
+        var dist = 0;
+        for (k = i; k < end; k++) {
+          var F0 = edgeY(track, k, sgn * fo, -0.6), F1 = edgeY(track, k + 1, sgn * fo, -0.6);
+          var B0 = edgeY(track, k, sgn * (fo + depth), -0.6), B1 = edgeY(track, k + 1, sgn * (fo + depth), -0.6);
+          B0.y = F0.y; B1.y = F1.y;
+          var ua = dist / FT, ub = (dist + ds) / FT;
+          wall(facade, F0, F1, up(F1, H), up(F0, H), ua, ub, 0, H / FT, col);
+          wall(facade, B0, B1, up(B1, H), up(B0, H), ua, ub, 0, H / FT, col);
+          facade.quad(up(F0, H), up(F1, H), up(B1, H), up(B0, H), [roofUV, roofUV, roofUV, roofUV], roofCol);
+          dist += ds;
+        }
+        var Fa = edgeY(track, i, sgn * fo, -0.6), Ba = edgeY(track, i, sgn * (fo + depth), -0.6); Ba.y = Fa.y;
+        var Fb = edgeY(track, end, sgn * fo, -0.6), Bb = edgeY(track, end, sgn * (fo + depth), -0.6); Bb.y = Fb.y;
+        wall(facade, Fa, Ba, up(Ba, H), up(Fa, H), 0, depth / FT, 0, H / FT, col);
+        wall(facade, Fb, Bb, up(Bb, H), up(Fb, H), 0, depth / FT, 0, H / FT, col);
+      }
+      i = end + (rnd() < 0.25 ? Math.max(1, Math.round(4 / ds)) : 0);   /* now and then a side street */
+    }
+  }
+
+  /* ---- the town up the hill: blocks on a grid, taller the further they
+     stand from the water, so the skyline climbs as it does behind the
+     harbour. Kept clear of the circuit and its fronts. ---- */
+  var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, cx = 0, cz = 0;
+  for (k = 0; k < n; k++) {
+    var tp = track.p[k];
+    minX = Math.min(minX, tp.x); maxX = Math.max(maxX, tp.x); minZ = Math.min(minZ, tp.z); maxZ = Math.max(maxZ, tp.z);
+    cx += tp.x / n; cz += tp.z / n;
+  }
+  var STEP = 30;
+  for (var gx = minX - 420; gx <= maxX + 420; gx += STEP) {
+    for (var gz = minZ - 420; gz <= maxZ + 420; gz += STEP) {
+      if (rnd() < 0.18) continue;
+      var hx = gx + (rnd() - 0.5) * 8, hz = gz + (rnd() - 0.5) * 8;
+      if (monacoInWater(hx, hz)) continue;
+      var shore = monacoShoreDist(hx, hz);
+      if (shore < 22) continue;
+      if (!roadClear(track, hx, hz, WALL_HALF + 34)) continue;
+      var climb = clamp((shore - 70) * 0.28, 0, 150);
+      var hw2 = 14 + rnd() * 10, hd2 = 12 + rnd() * 8;
+      box(facade, hx, hz, rnd() * 0.4 - 0.2, hw2, hd2, -10, 4 + rnd() * 26 + climb, pal[Math.floor(rnd() * pal.length)]);
+    }
+  }
+  /* the lit windows: the same windows as makeFacadeTex, some of them lit */
+  var facadeLight = texFromCanvas(makeFacadeLightTex(), 1, 1);
+  var facadeMat = new THREE.MeshStandardMaterial({
+    map: texFromCanvas(makeFacadeTex(), 1, 1), vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  var facadeMesh = new THREE.Mesh(facade.geometry(), facadeMat);
+  facadeMesh.castShadow = true; facadeMesh.receiveShadow = true;
+  scene.add(facadeMesh);
+
+  /* ---- the cliffs behind the town (Tete de Chien, Mont Agel): a jagged
+     ridge on the land side, 1.6 to 2.2 km out, lost in the haze ---- */
+  var wx = 0, wz = 0, wn = 0;
+  for (k = 0; k < MONACO_WATER.length; k++) {
+    var wp = MONACO_WATER[k];
+    if (wp[0] < 1000 && wp[1] > -700) { wx += wp[0]; wz += wp[1]; wn++; }
+  }
+  var inland = datan2(cx - wx / wn, cz - wz / wn);   /* from the sea to the town */
+  var ridge = new RibbonBuilder(), SEG = 48, prev = null;
+  for (k = 0; k <= SEG; k++) {
+    var ang = inland + (k / SEG - 0.5) * 3.0;
+    var r = 1650 + rnd() * 300, h = 220 + rnd() * 120 + 160 * dsin(k * 0.37) * dsin(k * 0.11 + 1);
+    var dirx = dsin(ang), dirz = dcos(ang);
+    var foot = vec(cx + dirx * (r - 260), -10, cz + dirz * (r - 260));
+    var crest = vec(cx + dirx * r, h, cz + dirz * r);
+    if (prev) {
+      ridge.quad(prev[0], foot, crest, prev[1], [[0, 0], [1, 0], [1, 1], [0, 1]], srgb(0x6f7466), srgb(0x9c9a8c));
+    }
+    prev = [foot, crest];
+  }
+  scene.add(new THREE.Mesh(ridge.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })));
+
+  /* ---- palms on the pavement, and stands on the quays ---- */
+  var palms = new RibbonBuilder(), stands = new RibbonBuilder(), steel = new RibbonBuilder();
+  var steelCol = srgb(0x50545c), crowdCol = new THREE.Color(1, 1, 1);
+  for (s = 0; s < 2; s++) {
+    var sp = s ? 1 : -1, run = [];
+    for (k = 0; k < n; k++) {
+      if (covered(k)) { run = flushStand(run, sp, s); continue; }
+      var sk = skirt[s][k], q = track.p[k], ql = track.lat[k];
+      /* a palm where the pavement has room for one, every 12 m or so */
+      if (sk >= 4 && k % Math.max(1, Math.round(12 / ds)) === 0 && rnd() < 0.55) {
+        var po = WALL_HALF + 1.6 + rnd() * 1.2;
+        var ppx = q.x + ql.x * sp * po, ppz = q.z + ql.z * sp * po;
+        if (!monacoInWater(ppx, ppz) && roadClear(track, ppx, ppz, WALL_HALF + 1)) {
+          var ph = 8 + rnd() * 6;
+          pushCrossQuad(palms, ppx, edgeY(track, k, sp * po, -0.6).y, ppz, ph * 0.62, ph, rnd() * TAU);
+        }
+      }
+      /* a stand where the pavement ends at the water 7 to 30 m out */
+      var ex = q.x + ql.x * sp * (WALL_HALF + sk + 3), ez = q.z + ql.z * sp * (WALL_HALF + sk + 3);
+      var afterTun = k > tunE && k < tunE + 220 / ds;   /* the harbour stays open out of the tunnel */
+      if (sk >= 7 && sk <= 30 && !afterTun && monacoInWater(ex, ez)) run.push(k);
+      else run = flushStand(run, sp, s);
+    }
+    flushStand(run, sp, s);
+  }
+  function flushStand(run, sp, s) {
+    if (run.length * ds < 24) return [];
+    var dist = 0;
+    for (var j = 0; j + 1 < run.length; j++) {
+      var a = run[j], b = run[j + 1];
+      if (b !== a + 1) continue;
+      var d = Math.min(8, skirt[s][a] - 2.5, skirt[s][b] - 2.5);
+      var o0 = sp * (WALL_HALF + 1.4), o1 = sp * (WALL_HALF + 1.4 + d);
+      var f0 = edgeY(track, a, o0, 1.4), f1 = edgeY(track, b, o0, 1.4);
+      var r0 = edgeY(track, a, o1, 1.4 + d * 0.5), r1 = edgeY(track, b, o1, 1.4 + d * 0.5);
+      var g0 = edgeY(track, a, o1, -0.6), g1 = edgeY(track, b, o1, -0.6);
+      var slope = d * 1.12;
+      stands.quad(f0, f1, r1, r0, [[dist / 6, 0], [(dist + ds) / 6, 0], [(dist + ds) / 6, slope / 3], [dist / 6, slope / 3]], crowdCol);
+      steel.quad(g0, g1, r1, r0, [[0, 0], [1, 0], [1, 1], [0, 1]], steelCol);
+      /* the front: from the pavement up to the first row */
+      var fg0 = edgeY(track, a, o0, -0.6), fg1 = edgeY(track, b, o0, -0.6);
+      steel.quad(fg0, fg1, f1, f0, [[0, 0], [1, 0], [1, 1], [0, 1]], steelCol);
+      dist += ds;
+    }
+    return [];
+  }
+  var palmMesh = new THREE.Mesh(palms.geometry(), new THREE.MeshStandardMaterial({
+    map: texFromCanvas(makePalmTex(), 1, 1, true), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 }));
+  palmMesh.castShadow = true; palmMesh.receiveShadow = true;
+  scene.add(palmMesh);
+  var crowdMat = new THREE.MeshStandardMaterial({ map: texFromCanvas(makeCrowdTex(), 1, 1), side: THREE.DoubleSide, roughness: 1 });
+  scene.add(new THREE.Mesh(stands.geometry(), crowdMat));
+  scene.add(new THREE.Mesh(steel.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3, side: THREE.DoubleSide })));
+
+  return { facadeMat: facadeMat, facadeLight: facadeLight };
+}
+
+/* The apartment fronts: 12 m square, four storeys of 3 m and four bays of
+   3 m. Painted near white, so the vertex colour of each block is its paint;
+   windows with open shutters, a balcony slab and rail under each. Its own
+   generator, so it is the same on every load. */
+function makeFacadeTex() {
+  var S = 256, cv = makeCanvas(S, S), ctx = cv.getContext('2d'), rnd = mulberry32(3117);
+  ctx.fillStyle = '#f3efe7'; ctx.fillRect(0, 0, S, S);
+  for (var i = 0; i < 900; i++) {
+    ctx.fillStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.05)';
+    ctx.fillRect(rnd() * S, rnd() * S, 2 + rnd() * 6, 2 + rnd() * 6);
+  }
+  for (var fy = 0; fy < 4; fy++) {
+    var y = fy * 64;
+    /* a string course between storeys */
+    ctx.fillStyle = 'rgba(0,0,0,0.10)'; ctx.fillRect(0, y + 60, S, 4);
+    for (var bx = 0; bx < 4; bx++) {
+      var x = bx * 64 + 19;
+      ctx.fillStyle = '#7d8f80'; ctx.fillRect(x - 11, y + 12, 10, 38); ctx.fillRect(x + 27, y + 12, 10, 38);   /* shutters */
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      for (var sl = 0; sl < 38; sl += 4) { ctx.fillRect(x - 11, y + 12 + sl, 10, 1); ctx.fillRect(x + 27, y + 12 + sl, 10, 1); }
+      ctx.fillStyle = '#e8e2d6'; ctx.fillRect(x - 2, y + 10, 30, 42);       /* frame */
+      ctx.fillStyle = '#2c323a'; ctx.fillRect(x, y + 12, 26, 38);           /* glass */
+      ctx.fillStyle = 'rgba(160,180,200,0.25)'; ctx.fillRect(x, y + 12, 12, 38);
+      ctx.fillStyle = '#e8e2d6'; ctx.fillRect(x + 12, y + 12, 2, 38);
+      ctx.fillStyle = '#b8b0a2'; ctx.fillRect(x - 6, y + 50, 38, 4);         /* balcony slab */
+      ctx.fillStyle = '#3a3a3a';                                              /* rail */
+      ctx.fillRect(x - 6, y + 40, 38, 2);
+      for (var r = 0; r < 38; r += 4) ctx.fillRect(x - 6 + r, y + 40, 1, 10);
+    }
+  }
+  return cv;
+}
+
+/* Which of those windows are lit, for the emissive map: the same 256 px
+   square and the same window rectangles, mostly warm lamps. */
+function makeFacadeLightTex() {
+  var S = 256, cv = makeCanvas(S, S), ctx = cv.getContext('2d'), rnd = mulberry32(2203);
+  ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, S, S);
+  for (var fy = 0; fy < 4; fy++) {
+    for (var bx = 0; bx < 4; bx++) {
+      if (rnd() > 0.38) continue;
+      ctx.fillStyle = rnd() < 0.85 ? '#ffcf8a' : '#bcd4ff';
+      ctx.fillRect(bx * 64 + 19, fy * 64 + 12, 26, 38);
+    }
+  }
+  return cv;
+}
+
+/* Diamond wire for the catch fences: half a metre square, the wire nearly
+   opaque and the gaps nearly clear, so up close it reads as mesh and further
+   off, where the mip levels average it, as a grey haze over the view. */
+function makeFenceTex() {
+  var S = 64, cv = makeCanvas(S, S), ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = 'rgba(70,74,80,0.06)'; ctx.fillRect(0, 0, S, S);
+  ctx.strokeStyle = 'rgba(58,62,68,0.95)'; ctx.lineWidth = 2;
+  for (var d = -S; d <= S * 2; d += 16) {
+    ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + S, S); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(d, S); ctx.lineTo(d + S, 0); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(40,42,46,1)'; ctx.fillRect(0, 0, S, 2);   /* a straining wire */
+  return cv;
+}
+
+/* A palm, for crossed quads: a thin curved trunk and drooping fronds. */
+function makePalmTex() {
+  var W = 64, H = 128, cv = makeCanvas(W, H), ctx = cv.getContext('2d'), rnd = mulberry32(808);
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = '#6e573c'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(32, H); ctx.quadraticCurveTo(26, 70, 33, 30); ctx.stroke();
+  ctx.strokeStyle = 'rgba(40,30,20,0.5)'; ctx.lineWidth = 1;
+  for (var t = 40; t < H; t += 5) { ctx.beginPath(); ctx.moveTo(28, t); ctx.lineTo(36, t + 1); ctx.stroke(); }
+  for (var f = 0; f < 11; f++) {
+    var a = (f / 11) * TAU, dx = dcos(a) * (20 + rnd() * 8), dy = dsin(a) * 8 - 2;
+    ctx.strokeStyle = f % 2 ? '#3f7a34' : '#5b9443'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(33, 30);
+    ctx.quadraticCurveTo(33 + dx * 0.6, 22 + dy, 33 + dx, 34 + Math.abs(dx) * 0.45 + dy);
+    ctx.stroke();
+  }
+  return cv;
 }
 
 /* Which windows of Monaco's buildings are lit, as light and not as paint: the
