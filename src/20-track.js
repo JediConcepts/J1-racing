@@ -1365,6 +1365,11 @@ function roadClear(track, x, z, r) {
    the one it stands beside, and out of the water. A corner with no such
    place gets no board rather than one over the road. Uses no random draw,
    so nothing laid after it moves. */
+/* the board's lower edge above the foot of its posts (which stand 0.5 m
+   below the road edge): clear of the catch fence's lean, about 5.2 m up,
+   and the quay stands' back rows, about 5.4 m, which hid half of La
+   Rascasse and the Nouvelle Chicane from the car at the old 2.2 m */
+var SIGN_LIFT = 6.2;
 var SIGN_TURNS = [0.61, 0.44, 0.26, 0];   /* 35, 25, 15 and 0 degrees */
 function placeStreetSign(track, scene, corner, signTex, standMat) {
   var n = track.n;
@@ -1399,25 +1404,29 @@ function placeStreetSign(track, scene, corner, signTex, standMat) {
         var yaw = datan2(nx, nz);
         var face = wideShadow(new THREE.Mesh(new THREE.PlaneGeometry(w, h),
           new THREE.MeshBasicMaterial({ map: signTex })), true, false);
-        face.position.set(cx, y + 2.2 + h / 2, cz);
+        face.position.set(cx, y + SIGN_LIFT + h / 2, cz);
         face.rotation.y = yaw;
         scene.add(face);
         var back = wideShadow(new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, h + 0.2, 0.12), standMat), true, false);
-        back.position.set(cx - nx * 0.08, y + 2.2 + h / 2, cz - nz * 0.08);
+        back.position.set(cx - nx * 0.08, y + SIGN_LIFT + h / 2, cz - nz * 0.08);
         back.rotation.y = yaw;
         scene.add(back);
         /* lettered on the back as well, the right way round, for the boards
            that a leg of road further on approaches from behind */
         var rear = wideShadow(new THREE.Mesh(new THREE.PlaneGeometry(w, h),
           new THREE.MeshBasicMaterial({ map: signTex })), true, false);
-        rear.position.set(cx - nx * 0.15, y + 2.2 + h / 2, cz - nz * 0.15);
+        rear.position.set(cx - nx * 0.15, y + SIGN_LIFT + h / 2, cz - nz * 0.15);
         rear.rotation.y = yaw + Math.PI;
         scene.add(rear);
         for (var e = -1; e <= 1; e += 2) {
-          var post = wideShadow(new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.2 + h, 0.22), standMat), true, false);
-          post.position.set(cx + ax * e * (w / 2 - 0.3) - nx * 0.2, y + (2.2 + h) / 2, cz + az * e * (w / 2 - 0.3) - nz * 0.2);
+          var post = wideShadow(new THREE.Mesh(new THREE.BoxGeometry(0.22, SIGN_LIFT + h, 0.22), standMat), true, false);
+          post.position.set(cx + ax * e * (w / 2 - 0.3) - nx * 0.2, y + (SIGN_LIFT + h) / 2, cz + az * e * (w / 2 - 0.3) - nz * 0.2);
           scene.add(post);
         }
+        /* kept clear by the street fronts and palms built after it
+           (monacoLandmarkPlan): one stood in front of the Fairmont Hairpin
+           board, a palm in front of the Nouvelle Chicane's */
+        (track.signSpots = track.signSpots || []).push({ x: cx, z: cz, r: w / 2 + 1, k: si, s: side > 0 ? 1 : 0 });
         return true;
       }
     }
@@ -2755,6 +2764,8 @@ function monacoLandmarkPlan(track) {
     site('pool', 689, -1, W + 2, 22, 25),
     site('rascasse', 803, 1, W + 1.5, 7, 8)
   ];
+  /* the corner boards, placed before any of this (placeStreetSign) */
+  var signs = track.signSpots || [];
   var byName = {};
   sites.forEach(function (st) { byName[st.name] = st; });
   /* the Rock: south of the harbour, its cliff 20 m back from the quay */
@@ -2763,6 +2774,10 @@ function monacoLandmarkPlan(track) {
     sites: byName, rock: rock,
     /* whether a footprint of radius r at (x, z) would stand in one */
     blocks: function (x, z, r) {
+      for (var g = 0; g < signs.length; g++) {
+        var gx = x - signs[g].x, gz = z - signs[g].z, gr = r + signs[g].r;
+        if (gx * gx + gz * gz < gr * gr) return true;
+      }
       for (var q = 0; q < sites.length; q++) {
         var st = sites[q], lo = st.local(x, z);
         if (lo[0] > -st.L - r && lo[0] < st.L + r && lo[1] > -r - 2 && lo[1] < st.d + r) return true;
@@ -2772,6 +2787,11 @@ function monacoLandmarkPlan(track) {
     },
     /* whether a street front on side s (0 is -lat) at sample k is in the way */
     skipFront: function (s, k) {
+      for (var g = 0; g < signs.length; g++) {
+        var sg = signs[g], dk = Math.abs(k - sg.k);
+        if (dk > n / 2) dk = n - dk;
+        if (sg.s === s && dk * ds <= sg.r + 4) return true;
+      }
       for (var q = 0; q < sites.length; q++) {
         var st = sites[q];
         if ((st.side > 0 ? 1 : 0) === s && k >= st.i0 - 2 && k <= st.i1 + 2) return true;
