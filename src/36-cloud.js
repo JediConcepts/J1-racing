@@ -340,7 +340,7 @@ Cloud.prototype.checkDriverName = function (name) {
 Cloud.prototype.signOut = function () {
   var self = this;
   if (!this.enabled) return Promise.resolve();
-  return this.client.auth.signOut()
+  return this.client.auth.signOut({ scope: 'local' })
     .then(function () { self.adopt(null); })
     .catch(function () { self.adopt(null); });
 };
